@@ -1,4 +1,8 @@
+<<<<<<< HEAD
+const CACHE_NAME = 'magic-academy-tactics-v12-2-png';
+=======
 const CACHE_NAME = 'magic-academy-tactics-v12-1';
+>>>>>>> 5ee024838786b37b1ec2e4e553173dcb10a54b07
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
