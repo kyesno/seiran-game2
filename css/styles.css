@@ -918,3 +918,33 @@ h1, h2, h3, h4, p, ul, li { margin: 0; padding: 0; list-style: none; }
     header {
       background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.98), rgba(30, 27, 75, 0.96), rgba(15, 23, 42, 0.98));
     }
+
+
+/* === v12.2 Modular UI Helper Rules (Offline-Safe) === */
+.rules-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+@media (min-width: 768px) {
+  .rules-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rules-span-2 {
+    grid-column: span 2 / span 2;
+  }
+}
+@media (min-width: 640px) {
+  .v122-vol-box {
+    grid-column: span 2 / span 2;
+  }
+}
+.rules-list {
+  list-style-type: disc;
+  padding-left: 1.15rem;
+}
+#rngBgmVolume { accent-color: #d946ef; }
+#rngSfxVolume { accent-color: #10b981; }
+.endturn-ready-pulse {
+  box-shadow: 0 0 0 4px rgba(252, 211, 77, 0.85), 0 10px 25px rgba(245, 158, 11, 0.45) !important;
+}

@@ -888,12 +888,12 @@
           if (list.length > 0) {
             btn.textContent = `⏭️ 未行動 (${list.length})`;
             btn.classList.remove('opacity-60');
-            endBtn?.classList.remove('ring-4', 'ring-amber-300/80');
+            endBtn?.classList.remove('endturn-ready-pulse');
           } else {
             btn.textContent = '✅ 全員待機';
             btn.classList.add('opacity-60');
             if (HexWorld.hasActiveMatch && !HexWorld.isEnemyTurnRunning) {
-              endBtn?.classList.add('ring-4', 'ring-amber-300/80');
+              endBtn?.classList.add('endturn-ready-pulse');
             }
           }
         }

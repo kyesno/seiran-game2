@@ -1479,7 +1479,7 @@
                 </div>
                 <button id="btnTitleSettingLoop" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black">開啟中</button>
               </div>
-              <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2 sm:col-span-2">
+              <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2 v122-vol-box">
                 <div class="flex items-center justify-between gap-3">
                   <label for="rngBgmVolume" class="text-xs font-bold text-fuchsia-200 whitespace-nowrap">🎵 BGM 音量：<span id="lblBgmVol">42%</span></label>
                   <input id="rngBgmVolume" type="range" min="0" max="100" value="42" class="w-44 accent-fuchsia-500 cursor-pointer" />
@@ -1794,7 +1794,74 @@
     </div>
   </div>
 
-    <script src="./js/data-sprites.js"></script>
+  
+  <!-- 【v12.2 修復】手機直屏橫向遊玩建議浮層（可一鍵全螢幕或關閉） -->
+  <div id="mobilePortraitPrompt" style="position:fixed; top:0; right:0; bottom:0; left:0; z-index:95; background:rgba(2,6,23,0.92);" class="backdrop-blur-md items-center justify-center p-5 text-center">
+    <div class="max-w-xs w-full bg-slate-900 border-2 border-indigo-400/70 rounded-2xl p-5 shadow-2xl space-y-3">
+      <div class="text-3xl">📱➡️📲</div>
+      <div class="text-base font-black text-amber-300">建議橫向螢幕遊玩</div>
+      <p class="text-xs text-slate-300 leading-relaxed">本遊戲為 24×12 六角棋盤與 2.5D 橫向動作舞台設計，將手機轉為橫屏可獲得完整視野與虛擬搖桿體驗。</p>
+      <div class="flex flex-col gap-2 pt-1">
+        <button id="btnPortraitFullscreen" type="button" class="btn-arcade w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white font-black text-xs border border-indigo-300">⛶ 進入全螢幕橫向遊玩</button>
+        <button id="btnDismissPortrait" type="button" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-600">維持直屏繼續</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 【v12.2 修復】📜 局內／主選單快速規則速查卡 Modal (z-index:80 高於所有選單) -->
+  <div id="modalRulesCard" style="position:fixed; top:0; right:0; bottom:0; left:0; z-index:80; background:rgba(2,6,23,0.90);" class="backdrop-blur-md flex items-center justify-center p-2 sm:p-4 hidden">
+    <div style="max-height:90vh; width:100%; max-width:56rem;" class="bg-slate-900 border-2 border-amber-400/80 rounded-2xl flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 bg-slate-950 border-b border-slate-800 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📜</span>
+          <h3 class="text-sm sm:text-base font-black text-amber-300">《異世界魔導學園戰略錄》戰術規則速查卡</h3>
+        </div>
+        <button id="btnCloseRulesCard" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-slate-200">✕ 關閉 (ESC)</button>
+      </div>
+      <div class="p-4 overflow-y-auto rules-grid-2 text-xs text-slate-200 leading-relaxed">
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-indigo-500/40 space-y-1.5">
+          <div class="font-black text-amber-300 text-sm">🏆 1. 勝負條件與核心資源</div>
+          <ul class="rules-list space-y-1 text-slate-300">
+            <li><strong>勝利條件</strong>：將敵方主基地 HP 打歸 0 後，派非載具步兵站上主基地格執行「🚩 佔領」。</li>
+            <li><strong>據點經濟</strong>：佔領設施與副基地每回合提供資金；主基地每回合自動回復 60 HP。</li>
+            <li><strong>人口與機庫</strong>：總部隊上限 <strong>30 員</strong>；基地生產佇列上限 <strong>3 格</strong>；主基地機庫上限 <strong>7 員</strong>（停放機庫每回合自動回血）。</li>
+          </ul>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-rose-500/40 space-y-1.5">
+          <div class="font-black text-rose-300 text-sm">⚔️ 2. 7 格混戰捲入 vs 守城 4v3</div>
+          <ul class="rules-list space-y-1 text-slate-300">
+            <li><strong>野戰捲入</strong>：發動近戰接戰時，目標周圍相鄰的友軍與敵軍都會捲入 2.5D 戰場（野戰為 <strong>4 vs 4</strong>，超出人員依序動態遞補）。</li>
+            <li><strong>設施／基地守城</strong>：防守設施、副基地或主基地時，改為 <strong>守方 4 vs 攻方 3</strong>。</li>
+            <li><strong>主基地強制協防</strong>：主基地格無駐軍卻遭攻擊時，基地僅射追蹤砲，並強制拉出機庫內所有待命單位協防。</li>
+          </ul>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-cyan-500/40 space-y-1.5">
+          <div class="font-black text-cyan-300 text-sm">🛡️ 3. 七大兵種定位與減法公式</div>
+          <ul class="rules-list space-y-1 text-slate-300">
+            <li><strong>純六圍減法</strong>：傷害依 <code>攻擊力 − 有效防禦</code> 計算；高破甲技能（砲兵 55%、刺客連斬等）可穿透高防重坦。</li>
+            <li><strong>七大職階</strong>：重裝坦（高防霸體）、近戰/格鬥（爆發貼身）、遠攻（連射壓制）、砲兵（長程跨格砲擊＋高破甲）、控場（定身/暈眩打斷）、斥候/刺客（高機動搶點切後排）、支援載具（運兵＋車廂急救）。</li>
+          </ul>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-emerald-500/40 space-y-1.5">
+          <div class="font-black text-emerald-300 text-sm">⛰️ 4. 地形防禦與機庫轉職</div>
+          <ul class="rules-list space-y-1 text-slate-300">
+            <li><strong>地形減傷</strong>：平地 0%、櫻花樹林 +10%、舊校舍掩體 +20%、設施/副基地/主基地具高額防禦加成，開戰前請善用地形卡位。</li>
+            <li><strong>載具與急救</strong>：殘血步兵可搭乗友軍載具，停在車廂內每回合回復 HP；卸載後該回合進入待機。</li>
+            <li><strong>機庫轉職</strong>：無需滿級即可在基地機庫轉職成已解鎖科技之任意同陣營兵種；轉高價兵補差價，轉低價兵 0G（不退費），100% 繼承升級成長！</li>
+          </ul>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-fuchsia-500/40 space-y-1.5 rules-span-2">
+          <div class="font-black text-fuchsia-300 text-sm">🎮 5. 常用快捷鍵與操作提示</div>
+          <div class="rules-grid-2 text-slate-300">
+            <div><strong>六角大地圖</strong>：<code class="text-amber-300">Tab</code> 切換下一隻未行動單位｜方向鍵/滑鼠邊緣捲動地圖｜雙指縮放與單指拖曳（手機）｜移動未待機前可點「↩️ 悔棋退回原位」。</div>
+            <div><strong>2.5D 即時戰場</strong>：<code class="text-amber-300">WASD</code> 移動｜<code class="text-amber-300">J / 1</code> 普攻連段｜<code class="text-amber-300">U / 2</code> 遠程射擊｜<code class="text-amber-300">K / 3</code> 職階特技｜<code class="text-amber-300">L / 4</code> 必殺奧義｜<code class="text-amber-300">Space</code> 跳躍閃避（可在「按鍵改鍵」自訂）。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/data-sprites.js"></script>
   <script src="./js/audio-settings.js"></script>
   <script src="./js/data-world.js"></script>
   <script src="./js/hex-engine.js"></script>
@@ -1811,72 +1878,5 @@
       <div id="encDetailBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
     </div>
   </div>
-
-  <!-- 【v12.2 修復】手機直屏橫向遊玩建議浮層（可一鍵全螢幕或關閉） -->
-  <div id="mobilePortraitPrompt" class="fixed inset-0 z-[90] bg-slate-950/92 backdrop-blur-md items-center justify-center p-5 text-center">
-    <div class="max-w-xs w-full bg-slate-900 border-2 border-indigo-400/70 rounded-2xl p-5 shadow-2xl space-y-3">
-      <div class="text-3xl">📱➡️📲</div>
-      <div class="text-base font-black text-amber-300">建議橫向螢幕遊玩</div>
-      <p class="text-xs text-slate-300 leading-relaxed">本遊戲為 24×12 六角棋盤與 2.5D 橫向動作舞台設計，將手機轉為橫屏可獲得完整視野與虛擬搖桿體驗。</p>
-      <div class="flex flex-col gap-2 pt-1">
-        <button id="btnPortraitFullscreen" type="button" class="btn-arcade w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white font-black text-xs border border-indigo-300">⛶ 進入全螢幕橫向遊玩</button>
-        <button id="btnDismissPortrait" type="button" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-600">維持直屏繼續</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 【v12.2 新增】📜 局內／主選單快速規則速查卡 Modal -->
-  <div id="modalRulesCard" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[70] flex items-center justify-center p-2 sm:p-4 hidden">
-    <div class="bg-slate-900 border-2 border-amber-400/80 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="flex items-center justify-between px-4 py-3 bg-slate-950 border-b border-slate-800">
-        <div class="flex items-center gap-2">
-          <span class="text-lg">📜</span>
-          <h3 class="text-sm sm:text-base font-black text-amber-300">《異世界魔導學園戰略錄》戰術規則速查卡</h3>
-        </div>
-        <button id="btnCloseRulesCard" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-slate-200">✕ 關閉 (ESC)</button>
-      </div>
-      <div class="p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-200 leading-relaxed">
-        <div class="p-3 rounded-xl bg-slate-950/90 border border-indigo-500/40 space-y-1.5">
-          <div class="font-black text-amber-300 text-sm">🏆 1. 勝負條件與核心資源</div>
-          <ul class="list-disc pl-4 space-y-1 text-slate-300">
-            <li><strong>勝利條件</strong>：將敵方主基地 HP 打歸 0 後，派非載具步兵站上主基地格執行「🚩 佔領」。</li>
-            <li><strong>據點經濟</strong>：佔領設施與副基地每回合提供資金；主基地每回合自動回復 60 HP。</li>
-            <li><strong>人口與機庫</strong>：總部隊上限 <strong>30 員</strong>；基地生產佇列上限 <strong>3 格</strong>；主基地機庫上限 <strong>7 員</strong>（停放機庫每回合自動回血）。</li>
-          </ul>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-950/90 border border-rose-500/40 space-y-1.5">
-          <div class="font-black text-rose-300 text-sm">⚔️ 2. 7 格混戰捲入 vs 守城 4v3</div>
-          <ul class="list-disc pl-4 space-y-1 text-slate-300">
-            <li><strong>野戰捲入</strong>：發動近戰接戰時，目標周圍相鄰的友軍與敵軍都會捲入 2.5D 戰場（野戰為 <strong>4 vs 4</strong>，超出人員依序動態遞補）。</li>
-            <li><strong>設施／基地守城</strong>：防守設施、副基地或主基地時，改為 <strong>守方 4 vs 攻方 3</strong>。</li>
-            <li><strong>主基地強制協防</strong>：主基地格無駐軍卻遭攻擊時，基地僅射追蹤砲，並強制拉出機庫內所有待命單位協防。</li>
-          </ul>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-950/90 border border-cyan-500/40 space-y-1.5">
-          <div class="font-black text-cyan-300 text-sm">🛡️ 3. 七大兵種定位與減法公式</div>
-          <ul class="list-disc pl-4 space-y-1 text-slate-300">
-            <li><strong>純六圍減法</strong>：傷害依 <code>攻擊力 − 有效防禦</code> 計算；高破甲技能（砲兵 55%、刺客連斬等）可穿透高防重坦。</li>
-            <li><strong>七大職階</strong>：重裝坦（高防霸體）、近戰/格鬥（爆發貼身）、遠攻（連射壓制）、砲兵（長程跨格砲擊＋高破甲）、控場（定身/暈眩打斷）、斥候/刺客（高機動搶點切後排）、支援載具（運兵＋車廂急救）。</li>
-          </ul>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-950/90 border border-emerald-500/40 space-y-1.5">
-          <div class="font-black text-emerald-300 text-sm">⛰️ 4. 地形防禦與機庫轉職</div>
-          <ul class="list-disc pl-4 space-y-1 text-slate-300">
-            <li><strong>地形減傷</strong>：平地 0%、櫻花樹林 +10%、舊校舍掩體 +20%、設施/副基地/主基地具高額防禦加成，開戰前請善用地形卡位。</li>
-            <li><strong>載具與急救</strong>：殘血步兵可搭乗友軍載具，停在車廂內每回合回復 HP；卸載後該回合進入待機。</li>
-            <li><strong>機庫轉職</strong>：無需滿級即可在基地機庫轉職成已解鎖科技之任意同陣營兵種；轉高價兵補差價，轉低價兵 0G（不退費），100% 繼承升級成長！</li>
-          </ul>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-950/90 border border-fuchsia-500/40 space-y-1.5 md:col-span-2">
-          <div class="font-black text-fuchsia-300 text-sm">🎮 5. 常用快捷鍵與操作提示</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-300">
-            <div><strong>六角大地圖</strong>：<code class="text-amber-300">Tab</code> 切換下一隻未行動單位｜方向鍵/滑鼠邊緣捲動地圖｜雙指縮放與單指拖曳（手機）｜移動未待機前可點「↩️ 悔棋退回原位」。</div>
-            <div><strong>2.5D 即時戰場</strong>：<code class="text-amber-300">WASD</code> 移動｜<code class="text-amber-300">J / 1</code> 普攻連段｜<code class="text-amber-300">U / 2</code> 遠程射擊｜<code class="text-amber-300">K / 3</code> 職階特技｜<code class="text-amber-300">L / 4</code> 必殺奧義｜<code class="text-amber-300">Space</code> 跳躍閃避（可在「按鍵改鍵」自訂）。</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
 </body>
 </html>
