@@ -2203,7 +2203,17 @@
 
         const grid = document.getElementById('baseCatalogGrid');
         grid.innerHTML = '';
-        const list = fac.roster.filter(r => HexWorld.catalogFilterTier === 0 || r.tier === HexWorld.catalogFilterTier);
+        const roleF = HexWorld.catalogFilterRole || 'all';
+        const list = fac.roster.filter(r => {
+          if (HexWorld.catalogFilterTier !== 0 && r.tier !== HexWorld.catalogFilterTier) return false;
+          if (roleF === 'all') return true;
+          if (roleF === 'melee') return r.role === 'melee' || r.role === 'ace';
+          if (roleF === 'fast') return r.role === 'scout' || r.role === 'assassin';
+          if (roleF === 'vehicle') return r.role === 'vehicle' || !!r.isVehicle;
+          return r.role === roleF;
+        });
+        const tabHangarBadge = document.getElementById('baseTabHangarCount');
+        if (tabHangarBadge) tabHangarBadge.textContent = String((HexWorld.hangar || []).length);
 
         const roleBadgeMap = {
           scout: { label: '⚡ 極速斥候(0%破)', cls: 'bg-sky-900/60 text-sky-200 border-sky-500/40' },

@@ -117,9 +117,9 @@
   </header>
 
   <!-- 視圖 A：六角戰略大地圖層 -->
-  <div id="hexMapView" class="flex-1 max-w-[1640px] w-full mx-auto p-2 sm:p-3 grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+  <div id="hexMapView" class="flex-1 max-w-[1640px] w-full mx-auto p-2 sm:p-3 ui-hex-layout items-start">
     <!-- 左側/中央：六角大地圖 Canvas (佔 8 欄) -->
-    <section id="hexMapSection" class="lg:col-span-8 flex flex-col gap-2.5">
+    <section id="hexMapSection" class="ui-hex-main flex flex-col gap-2.5">
 
       <!-- 六角格戰略地圖 Canvas 容器 (含 3階段自由縮放、邊緣捲動、互動浮層與機戰風砲擊雙視窗演出) -->
       <div id="hexMapViewport" style="min-height: clamp(360px, 70vh, 640px);" class="relative w-full aspect-[16/10] bg-slate-900 rounded-xl overflow-hidden border-2 border-indigo-500/40 shadow-2xl">
@@ -366,56 +366,67 @@
             </div>
           </div>
 
-          <!-- 中央雙欄：左側「生產佇列(上限3) + 待命機庫(手動點出來)」，右側「16兵種招募圖鑑」 -->
-          <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-3 overflow-hidden min-h-0">
+          <!-- 【v12.2 UI升級】基地指揮所雙分頁切換列（招募生產 vs 機庫出陣與轉職） -->
+          <div class="ui-base-tabs">
+            <button id="btnBaseTabRecruit" type="button" class="ui-base-tab ui-base-tab-active">
+              🏭 招募與生產佇列
+            </button>
+            <button id="btnBaseTabHangar" type="button" class="ui-base-tab">
+              🚀 機庫出陣與轉職 <span id="baseTabHangarCount" class="ui-tab-badge">0</span>
+            </button>
+          </div>
 
-            <!-- 左欄 (5 欄)：生產佇列 (Queue 0/3) 與 基地機庫 (Hangar) -->
-            <div class="md:col-span-5 flex flex-col gap-2.5 overflow-y-auto pr-1">
-              <!-- 生產佇列卡片：分離為「步兵訓練佇列 (上限4)」與「載具組裝佇列 (上限2)」 -->
-              <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 space-y-2">
-                <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
-                  <span class="text-xs font-black text-indigo-300">⚙️ 雙線生產佇列 (步兵 4 格 ＋ 載具 2 格)</span>
-                  <div class="flex items-center gap-1.5 font-mono text-[10px]">
-                    <span id="baseQueueCountBadge" class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/40">👧步兵:0/4</span>
-                    <span id="baseVehQueueCountBadge" class="px-2 py-0.5 rounded bg-teal-950 text-teal-200 border border-teal-500/40">🚌載具:0/2</span>
-                  </div>
-                </div>
-                <div id="baseQueueList" class="space-y-1.5 text-xs max-h-48 overflow-y-auto pr-0.5">
-                  <div class="text-slate-500 text-[11px] py-2 text-center">目前無建造中單位，請從右側兵種圖鑑點選招募（步兵上限4、載具上限2）。</div>
+          <!-- 分頁 1：招募目錄（含 Tier + 職階篩選）與精簡生產佇列 -->
+          <div id="basePanelRecruit" class="flex-1 flex flex-col gap-2.5 overflow-hidden min-h-0">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 space-y-1.5 shrink-0">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <span class="text-xs font-black text-indigo-300">⚙️ 雙線生產佇列 (步兵 4 格 ＋ 載具 2 格)</span>
+                <div class="flex items-center gap-1.5 font-mono text-[10px]">
+                  <span id="baseQueueCountBadge" class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/40">👧步兵:0/4</span>
+                  <span id="baseVehQueueCountBadge" class="px-2 py-0.5 rounded bg-teal-950 text-teal-200 border border-teal-500/40">🚌載具:0/2</span>
                 </div>
               </div>
-
-              <!-- 基地機庫待命區 (Hangar) -->
-              <div class="bg-slate-900 border border-cyan-500/40 rounded-xl p-2.5 space-y-2 flex-1">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-black text-cyan-300">🚀 基地營舍機庫 (完工待命，點擊出陣)</span>
-                  <span id="baseHangarCountBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-300">0 待命</span>
-                </div>
-                <p class="text-[10px] text-slate-400">
-                  生產完成的單位會留駐於基地內；點擊「🚀 出陣」再點基地旁空六角格即可部署上場（首回合移動鎖1格）。
-                </p>
-                <div id="baseHangarList" class="space-y-1.5 text-xs">
-                </div>
+              <div id="baseQueueList" class="space-y-1.5 text-xs overflow-y-auto pr-0.5" style="max-height: 112px;">
+                <div class="text-slate-500 text-[11px] py-1.5 text-center">目前無建造中單位，請從下方兵種目錄點選招募。</div>
               </div>
             </div>
 
-            <!-- 右欄 (7 欄)：當前社團 16 款長髮美少女與載具招募目錄 -->
-            <div class="md:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex flex-col overflow-hidden">
-              <div class="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-slate-800">
-                <div class="flex items-center gap-1">
+            <div class="flex-1 bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex flex-col overflow-hidden min-h-0">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800 shrink-0">
+                <div class="flex flex-wrap items-center gap-1">
                   <button type="button" data-tier="0" class="tier-tab-btn px-2 py-1 rounded bg-indigo-600 text-white text-[11px] font-black">全部(17)</button>
                   <button type="button" data-tier="1" class="tier-tab-btn px-2 py-1 rounded bg-slate-800 text-slate-300 text-[11px] font-bold">Tier 1</button>
                   <button type="button" data-tier="2" class="tier-tab-btn px-2 py-1 rounded bg-slate-800 text-slate-300 text-[11px] font-bold">Tier 2</button>
                   <button type="button" data-tier="3" class="tier-tab-btn px-2 py-1 rounded bg-slate-800 text-slate-300 text-[11px] font-bold">Tier 3</button>
                   <button type="button" data-tier="4" class="tier-tab-btn px-2 py-1 rounded bg-slate-800 text-slate-300 text-[11px] font-bold">Tier 4</button>
                 </div>
-                <span class="text-[10px] font-mono"><span class="text-rose-300 font-bold">⚔️紅＝近攻</span> · <span class="text-cyan-300 font-bold">🏹藍＝遠攻</span> | 點擊卡片加入生產佇列</span>
+                <div class="flex flex-wrap items-center gap-1">
+                  <button type="button" data-role="all" class="role-filter-btn ui-role-pill ui-role-pill-active">全職階</button>
+                  <button type="button" data-role="melee" class="role-filter-btn ui-role-pill">⚔️近戰/王牌</button>
+                  <button type="button" data-role="ranged" class="role-filter-btn ui-role-pill">🏹遠攻</button>
+                  <button type="button" data-role="artillery" class="role-filter-btn ui-role-pill">💣砲兵</button>
+                  <button type="button" data-role="cc" class="role-filter-btn ui-role-pill">✨控場</button>
+                  <button type="button" data-role="fast" class="role-filter-btn ui-role-pill">⚡斥候/刺客</button>
+                  <button type="button" data-role="vehicle" class="role-filter-btn ui-role-pill">🚛載具</button>
+                </div>
               </div>
 
               <div id="baseCatalogGrid" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 pr-1">
               </div>
             </div>
+          </div>
 
+          <!-- 分頁 2：基地機庫待命區（出陣、修理、轉職寬敞顯示） -->
+          <div id="basePanelHangar" class="flex-1 bg-slate-900 border border-cyan-500/40 rounded-xl p-3 flex flex-col gap-2 overflow-hidden min-h-0 hidden">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2 shrink-0">
+              <span class="text-xs sm:text-sm font-black text-cyan-300">🚀 基地營舍機庫（完工待命／回血修理／補差價轉職）</span>
+              <span id="baseHangarCountBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-300">0 待命</span>
+            </div>
+            <p class="text-[11px] text-slate-400 shrink-0">
+              點擊「🚀 出陣」再點基地旁空六角格即可部署上場；停駐機庫每回合自動回血，並可隨時點擊「👑 轉職」切換同陣營已解鎖兵種。
+            </p>
+            <div id="baseHangarList" class="flex-1 overflow-y-auto space-y-2 text-xs pr-1">
+            </div>
           </div>
         </div>
       </div>
@@ -436,7 +447,7 @@
     </section>
 
     <!-- 右側：精簡為「點選資訊檢視 ＋ 戰報紀錄 ＋ 沙盒測試工具箱」（移除所有棋盤內已有的重複招募與指令按鈕） -->
-    <aside class="lg:col-span-4 flex flex-col gap-3">
+    <aside class="ui-hex-aside flex flex-col gap-3">
 
       <!-- 1. 點選棋盤格 / 單位即時資訊檢視卡 -->
       <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-3.5 shadow-lg space-y-2.5">
@@ -455,8 +466,11 @@
 
         <!-- 戰地砲擊與戰報紀錄器 -->
         <div class="pt-1.5 border-t border-slate-800 space-y-1">
-          <div class="text-[11px] font-bold text-slate-400">📜 戰場即時戰報紀錄：</div>
-          <div id="hexBattleLog" class="bg-slate-950 border border-slate-800 rounded-lg p-2 h-72 overflow-y-auto text-[11px] font-mono space-y-1 text-slate-300">
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] font-bold text-slate-400">📜 戰場即時快訊：</div>
+            <button id="btnToggleBattleLog" type="button" class="ui-util-pill" style="padding:2px 8px; font-size:10px;">展開完整戰報 ▾</button>
+          </div>
+          <div id="hexBattleLog" class="bg-slate-950 border border-slate-800 rounded-lg p-2 overflow-y-auto text-[11px] font-mono space-y-1 text-slate-300 ui-log-collapsed">
           </div>
         </div>
       </div>
@@ -1177,43 +1191,67 @@
           </button>
         </div>
 
-        <!-- 傳統遊戲主選單四大功能入口 (模式選擇 / 讀取存檔 / 68單位特性圖鑑 / 系統設定) -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 my-3">
-          <button id="titleNavMode" type="button" class="btn-arcade py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-pink-600 text-white font-black text-xs sm:text-sm border-2 border-pink-300 shadow-lg flex items-center justify-center gap-1.5">
-            <span>⚔️</span> <span>模式選擇</span>
-          </button>
-          <button id="titleNavLoad" type="button" class="btn-arcade py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-black text-xs sm:text-sm border border-amber-500/50 flex items-center justify-center gap-1.5">
-            <span>📂</span> <span>讀取存檔</span>
-          </button>
-          <button id="titleNavEncyclopedia" type="button" class="btn-arcade py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 font-black text-xs sm:text-sm border border-cyan-500/50 flex items-center justify-center gap-1.5">
-            <span>📖</span> <span>68單位圖鑑</span>
-          </button>
-          <button id="titleNavSettings" type="button" class="btn-arcade py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-emerald-300 font-black text-xs sm:text-sm border border-emerald-500/50 flex items-center justify-center gap-1.5">
-            <span>⚙️</span> <span>遊戲設定</span>
-          </button>
+        <!-- 精簡工具列（圖鑑 / 規則 / 按鍵 / 設定 收整為統一深色玻璃膠囊） -->
+        <div class="ui-util-bar">
+          <button id="titleNavEncyclopedia" type="button" class="ui-util-pill">📖 68單位圖鑑</button>
+          <button id="btnOpenRulesFromTitle" type="button" class="ui-util-pill">📜 規則速查卡</button>
+          <button id="btnOpenControlsFromTitle" type="button" class="ui-util-pill">🎮 按鍵/手掣</button>
+          <button id="titleNavSettings" type="button" class="ui-util-pill">⚙️ 遊戲設定</button>
+          <!-- 保留相容性隱藏按鈕 -->
+          <button id="titleNavMode" type="button" class="hidden"></button>
+          <button id="titleNavLoad" type="button" class="hidden"></button>
+          <button id="tabBtnHeroStoryMode" type="button" class="hidden"></button>
+          <button id="tabBtnStoryMode" type="button" class="hidden"></button>
+          <button id="tabBtnFreeMode" type="button" class="hidden"></button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-          <button id="btnOpenControlsFromTitle" type="button" class="btn-arcade w-full py-2 px-3 rounded-xl bg-violet-600/35 hover:bg-violet-600/55 border border-violet-400 text-violet-100 font-black text-xs flex items-center justify-center gap-2">
-            <span>🎮</span> <span>按鍵改鍵與手掣設定</span>
+
+        <!-- 細分支頂部返回列（進入細分支時才顯示） -->
+        <div id="titleDetailBackBar" class="ui-back-bar hidden">
+          <button id="btnTitleBackToHub" type="button" class="ui-back-btn">← 返回主選單</button>
+          <span id="titleDetailBreadcrumb" class="text-xs font-black text-amber-300 truncate">🌟 英雄故事模式</span>
+        </div>
+
+        <!-- 第一層大分支：極簡清爽 4 大入口（先選大分支，再進細分支） -->
+        <div id="titleHubView" class="flex-1 overflow-y-auto pr-1 ui-hub-stack">
+          <button id="btnHubHeroStory" type="button" class="ui-hub-card ui-hub-card-featured">
+            <div class="ui-hub-icon">🌟</div>
+            <div class="ui-hub-body">
+              <div class="ui-hub-title">英雄故事模式 <span class="ui-hub-tag">推薦主線</span></div>
+              <div class="ui-hub-desc">選擇 4 大社團路線挑戰 3 關硬核戰役，專屬英雄等級與成長跨關繼承</div>
+            </div>
+            <div class="ui-hub-arrow">›</div>
           </button>
-          <button id="btnOpenRulesFromTitle" type="button" class="btn-arcade w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/70 text-amber-200 font-black text-xs flex items-center justify-center gap-2">
-            <span>📜</span> <span>戰術規則速查卡</span>
+
+          <button id="btnHubFreeMode" type="button" class="ui-hub-card">
+            <div class="ui-hub-icon">🗺️</div>
+            <div class="ui-hub-body">
+              <div class="ui-hub-title">自由對戰 / 本地雙人</div>
+              <div class="ui-hub-desc">自由挑選社團、初始資金、科技階級與 3 張戰術地圖（支援單機 2P）</div>
+            </div>
+            <div class="ui-hub-arrow">›</div>
+          </button>
+
+          <button id="btnHubClassicStory" type="button" class="ui-hub-card">
+            <div class="ui-hub-icon">🏆</div>
+            <div class="ui-hub-body">
+              <div class="ui-hub-title">經典挑戰關卡</div>
+              <div class="ui-hub-desc">原版 3 章節精選戰役，體驗標準配置與高強度推線攻防</div>
+            </div>
+            <div class="ui-hub-arrow">›</div>
+          </button>
+
+          <button id="btnHubLoadSave" type="button" class="ui-hub-card">
+            <div class="ui-hub-icon">📂</div>
+            <div class="ui-hub-body">
+              <div class="ui-hub-title">讀取存檔 / 自動存檔</div>
+              <div class="ui-hub-desc">快速接續回合自動存檔、管理 3 組存檔槽與檢視社團稱霸徽章</div>
+            </div>
+            <div class="ui-hub-arrow">›</div>
           </button>
         </div>
 
-        <!-- 主選單子面板 1：模式選擇 (英雄故事模式 / 經典挑戰關卡 / 自由對戰模式) -->
-        <div id="titleSectionMode" class="flex-1 overflow-y-auto pr-1 space-y-3 text-xs">
-          <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-2">
-            <button id="tabBtnHeroStoryMode" type="button" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-pink-600 text-white font-black text-xs sm:text-sm border border-amber-200 shadow">
-              🌟 英雄故事模式 (4陣營×3關・英雄繼承)
-            </button>
-            <button id="tabBtnStoryMode" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold text-xs sm:text-sm border border-slate-700">
-              🏆 經典挑戰關卡 (原3章戰役)
-            </button>
-            <button id="tabBtnFreeMode" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold text-xs sm:text-sm border border-slate-700">
-              🗺️ 自由對戰模式 (Free Skirmish)
-            </button>
-          </div>
+        <!-- 主選單子面板 1：模式細分支容器（預設隱藏，點擊大分支後展開對應細項） -->
+        <div id="titleSectionMode" class="flex-1 overflow-y-auto pr-1 space-y-3 text-xs hidden">
 
           <!-- 新增：🌟 四大陣營英雄故事模式面板 (預設展開) -->
           <div id="panelHeroStoryMode" class="space-y-2.5">

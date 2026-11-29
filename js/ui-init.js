@@ -948,3 +948,115 @@
           updateNextUnactedButton();
         }
       })();
+
+      // =========================================================================
+      // 【v12.2 UI升級】主選單「大分支 → 細分支」、基地雙分頁、職階篩選、戰報摺疊
+      // =========================================================================
+      (function initV122UiPolish() {
+        const hubView = document.getElementById('titleHubView');
+        const backBar = document.getElementById('titleDetailBackBar');
+        const breadcrumb = document.getElementById('titleDetailBreadcrumb');
+        const secMode = document.getElementById('titleSectionMode');
+        const secLoad = document.getElementById('titleSectionLoad');
+        const secSet = document.getElementById('titleSectionSettings');
+        const pHero = document.getElementById('panelHeroStoryMode');
+        const pClassic = document.getElementById('panelStoryMode');
+        const pFree = document.getElementById('panelFreeMode');
+
+        function showTitleHub() {
+          hubView?.classList.remove('hidden');
+          backBar?.classList.add('hidden');
+          secMode?.classList.add('hidden');
+          secLoad?.classList.add('hidden');
+          secSet?.classList.add('hidden');
+        }
+
+        function openTitleBranch(branch) {
+          hubView?.classList.add('hidden');
+          backBar?.classList.remove('hidden');
+          secMode?.classList.add('hidden');
+          secLoad?.classList.add('hidden');
+          secSet?.classList.add('hidden');
+          pHero?.classList.add('hidden');
+          pClassic?.classList.add('hidden');
+          pFree?.classList.add('hidden');
+
+          if (branch === 'hero') {
+            if (breadcrumb) breadcrumb.textContent = '🌟 英雄故事模式（4 大社團 × 3 關硬核戰役）';
+            secMode?.classList.remove('hidden');
+            pHero?.classList.remove('hidden');
+          } else if (branch === 'free') {
+            if (breadcrumb) breadcrumb.textContent = '🗺️ 自由對戰 / 本地雙人 (Free Skirmish)';
+            secMode?.classList.remove('hidden');
+            pFree?.classList.remove('hidden');
+          } else if (branch === 'classic') {
+            if (breadcrumb) breadcrumb.textContent = '🏆 經典挑戰關卡（原版 3 章戰役）';
+            secMode?.classList.remove('hidden');
+            pClassic?.classList.remove('hidden');
+          } else if (branch === 'load') {
+            if (breadcrumb) breadcrumb.textContent = '📂 讀取存檔 / 回合自動存檔';
+            secLoad?.classList.remove('hidden');
+            if (typeof refreshTitleSaveSummary === 'function') refreshTitleSaveSummary();
+          } else if (branch === 'settings') {
+            if (breadcrumb) breadcrumb.textContent = '⚙️ 遊戲環境與音量設定';
+            secSet?.classList.remove('hidden');
+            if (typeof syncTitleSettingsButtons === 'function') syncTitleSettingsButtons();
+          }
+          if (typeof Sfx !== 'undefined') Sfx.play('shoot_light');
+        }
+
+        document.getElementById('btnHubHeroStory')?.addEventListener('click', () => openTitleBranch('hero'));
+        document.getElementById('btnHubFreeMode')?.addEventListener('click', () => openTitleBranch('free'));
+        document.getElementById('btnHubClassicStory')?.addEventListener('click', () => openTitleBranch('classic'));
+        document.getElementById('btnHubLoadSave')?.addEventListener('click', () => openTitleBranch('load'));
+        document.getElementById('btnTitleBackToHub')?.addEventListener('click', () => {
+          showTitleHub();
+          if (typeof Sfx !== 'undefined') Sfx.play('clink');
+        });
+        // Override top Settings pill to enter clean Settings branch with Back bar
+        document.getElementById('titleNavSettings')?.addEventListener('click', () => openTitleBranch('settings'));
+        // Reset to clean Hub whenever opening Start Menu from top bar
+        document.getElementById('btnOpenStartMenuTop')?.addEventListener('click', () => showTitleHub());
+        document.getElementById('btnVictoryOpenStartMenu')?.addEventListener('click', () => showTitleHub());
+        document.getElementById('btnDefeatBackMenu')?.addEventListener('click', () => showTitleHub());
+        showTitleHub();
+
+        // 2. 基地指揮所雙分頁切換 + 職階篩選
+        const tabRecruit = document.getElementById('btnBaseTabRecruit');
+        const tabHangar = document.getElementById('btnBaseTabHangar');
+        const panelRecruit = document.getElementById('basePanelRecruit');
+        const panelHangar = document.getElementById('basePanelHangar');
+        function setBaseTab(which) {
+          const isHangar = which === 'hangar';
+          panelRecruit?.classList.toggle('hidden', isHangar);
+          panelHangar?.classList.toggle('hidden', !isHangar);
+          tabRecruit?.classList.toggle('ui-base-tab-active', !isHangar);
+          tabHangar?.classList.toggle('ui-base-tab-active', isHangar);
+        }
+        tabRecruit?.addEventListener('click', () => setBaseTab('recruit'));
+        tabHangar?.addEventListener('click', () => setBaseTab('hangar'));
+
+        document.querySelectorAll('.role-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            HexWorld.catalogFilterRole = btn.getAttribute('data-role') || 'all';
+            document.querySelectorAll('.role-filter-btn').forEach(b => {
+              b.classList.toggle('ui-role-pill-active', b === btn);
+            });
+            if (typeof renderBaseModalContent === 'function') renderBaseModalContent();
+          });
+        });
+
+        // 3. 戰場即時快訊 2 行摺疊 / 展開切換
+        const logBox = document.getElementById('hexBattleLog');
+        const logToggle = document.getElementById('btnToggleBattleLog');
+        if (logBox && logToggle) {
+          let expanded = false;
+          logToggle.addEventListener('click', () => {
+            expanded = !expanded;
+            logBox.classList.toggle('ui-log-collapsed', !expanded);
+            logBox.classList.toggle('ui-log-expanded', expanded);
+            logToggle.textContent = expanded ? '收合戰報 ▴' : '展開完整戰報 ▾';
+          });
+        }
+      })();
+

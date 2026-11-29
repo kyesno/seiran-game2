@@ -948,3 +948,229 @@ h1, h2, h3, h4, p, ul, li { margin: 0; padding: 0; list-style: none; }
 .endturn-ready-pulse {
   box-shadow: 0 0 0 4px rgba(252, 211, 77, 0.85), 0 10px 25px rgba(245, 158, 11, 0.45) !important;
 }
+
+/* === v12.2 UI/UX Overhaul (Hub -> Branch, Unified Palette, 9:3 Hex Layout, Base Dual-Tab) === */
+.ui-util-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 12px 0;
+}
+.ui-util-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.ui-util-pill:hover {
+  background: rgba(30, 41, 59, 0.96);
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fef3c7;
+  transform: translateY(-1px);
+}
+.ui-back-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.85);
+}
+.ui-back-btn {
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ui-back-btn:hover {
+  background: rgba(51, 65, 85, 0.98);
+  border-color: rgba(251, 191, 36, 0.75);
+}
+.ui-hub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ui-hub-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  color: #f1f5f9;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.ui-hub-card:hover {
+  transform: translateY(-2px);
+  background: rgba(30, 41, 59, 0.94);
+  border-color: rgba(129, 140, 248, 0.75);
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.55);
+}
+.ui-hub-card-featured {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.38), rgba(15, 23, 42, 0.92));
+  border: 2px solid rgba(251, 191, 36, 0.78);
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.18);
+}
+.ui-hub-card-featured:hover {
+  border-color: rgba(253, 224, 71, 0.95);
+  box-shadow: 0 12px 28px rgba(245, 158, 11, 0.28);
+}
+.ui-hub-icon {
+  font-size: 26px;
+  line-height: 1;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ui-hub-body {
+  flex: 1;
+  min-width: 0;
+}
+.ui-hub-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ui-hub-tag {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(245, 158, 11, 0.25);
+  border: 1px solid rgba(251, 191, 36, 0.7);
+  color: #fde68a;
+}
+.ui-hub-desc {
+  font-size: 11.5px;
+  color: #94a3b8;
+  margin-top: 3px;
+  line-height: 1.45;
+}
+.ui-hub-arrow {
+  font-size: 22px;
+  font-weight: 900;
+  color: #94a3b8;
+  padding-left: 4px;
+}
+.ui-hub-card:hover .ui-hub-arrow {
+  color: #fbbf24;
+}
+
+/* Wider 9:3 Hex Map Layout on Desktop */
+.ui-hex-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 1024px) {
+  .ui-hex-layout {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .ui-hex-main {
+    grid-column: span 9 / span 9;
+  }
+  .ui-hex-aside {
+    grid-column: span 3 / span 3;
+  }
+}
+
+/* Collapsible 2-Line Battle Log Ticker */
+.ui-log-collapsed {
+  max-height: 54px;
+}
+.ui-log-expanded {
+  height: 18rem;
+  max-height: 18rem;
+}
+
+/* Base Command Modal Dual-Tab & Role Filter */
+.ui-base-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+.ui-base-tab {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(71, 85, 105, 0.7);
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.ui-base-tab-active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(79, 70, 229, 0.35));
+  border-color: rgba(251, 191, 36, 0.85);
+  color: #fef3c7;
+}
+.ui-tab-badge {
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: rgba(6, 182, 212, 0.25);
+  border: 1px solid rgba(34, 211, 238, 0.6);
+  color: #a5f3fc;
+  font-size: 10px;
+  font-family: monospace;
+}
+.ui-role-pill {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(71, 85, 105, 0.65);
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ui-role-pill-active {
+  background: rgba(245, 158, 11, 0.25);
+  border-color: rgba(251, 191, 36, 0.85);
+  color: #fde68a;
+}
+
+/* Tone down rainbow clutter on top bar utility buttons */
+header #btnOpenStartMenuTop {
+  background: rgba(15, 23, 42, 0.9) !important;
+  border: 1px solid rgba(148, 163, 184, 0.4) !important;
+  color: #f1f5f9 !important;
+}
+header #btnOpenStartMenuTop:hover {
+  border-color: rgba(251, 191, 36, 0.75) !important;
+  color: #fde68a !important;
+}
+
