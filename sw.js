@@ -1,10 +1,27 @@
-<<<<<<< HEAD
-const CACHE_NAME = 'magic-academy-tactics-v12-2-png';
-=======
-const CACHE_NAME = 'magic-academy-tactics-v12-1';
->>>>>>> 5ee024838786b37b1ec2e4e553173dcb10a54b07
+const CACHE_NAME = 'magic-academy-tactics-v12-2-mod';
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './css/styles.css',
+  './js/data-sprites.js',
+  './js/audio-settings.js',
+  './js/data-world.js',
+  './js/hex-engine.js',
+  './js/battle-engine.js',
+  './js/ui-init.js',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/bg_campus_loop.webp',
+  './assets/bg_floor_loop.webp',
+  './assets/scenes/base_hangar_bg.jpg',
+  './assets/scenes/battle_stage_bg.jpg'
+];
 
 self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS).catch(() => {}))
+  );
   self.skipWaiting();
 });
 
@@ -20,7 +37,6 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const isDoc = event.request.mode === 'navigate' || event.request.url.endsWith('.html') || event.request.url.endsWith('/');
   if (isDoc) {
-    // Network-First for HTML so GitHub Pages updates always appear immediately!
     event.respondWith(
       fetch(event.request).then((resp) => {
         if (resp && resp.status === 200) {
