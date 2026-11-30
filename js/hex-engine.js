@@ -2302,6 +2302,7 @@
       // 【V3.0 六角地圖滑鼠點擊互動】支援選單模式 (move / attack / artillery / unload / deploy)
       // =====================================================================
       function setHexZoomStage(stageIdx) {
+        HexCamera.customScale = null;
         HexCamera.zoomStage = Math.max(0, Math.min(2, stageIdx));
         HexCamera.clamp();
         document.querySelectorAll('.hex-zoom-btn').forEach(btn => {
@@ -2448,19 +2449,35 @@
             e.preventDefault();
             const t0 = e.touches[0], t1 = e.touches[1];
             const curDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
-            const nextScale = Math.max(0.75, Math.min(1.85, pinchStartScale * (curDist / pinchStartDist)));
+            const nextScale = Math.max(0.85, Math.min(2.60, pinchStartScale * (curDist / pinchStartDist)));
             HexCamera.scale = nextScale;
-            HexCamera.zoomStage = nextScale >= 1.45 ? 2 : (nextScale >= 1.08 ? 1 : 0);
+            HexCamera.zoomStage = nextScale >= 2.05 ? 2 : (nextScale >= 1.25 ? 1 : 0);
             HexCamera.clamp();
           }
         }, { passive: false });
 
         hexCanvas.addEventListener('touchend', (e) => {
+          if (e.touches.length === 1 && touchMode === 'pinch') {
+            // Smoothly transition from pinch back to 1-finger pan without jumping
+            const t = e.touches[0];
+            touchMode = 'pan';
+            HexCamera.isDragging = true;
+            HexCamera.dragStartX = t.clientX;
+            HexCamera.dragStartY = t.clientY;
+            HexCamera.camStartX = HexCamera.camX;
+            HexCamera.camStartY = HexCamera.camY;
+            return;
+          }
           if (e.touches.length === 0) {
             HexCamera.isDragging = false;
             touchMode = 'none';
             setTimeout(() => { HexCamera.dragMoved = false; }, 60);
           }
+        });
+        hexCanvas.addEventListener('touchcancel', () => {
+          HexCamera.isDragging = false;
+          touchMode = 'none';
+          HexCamera.dragMoved = false;
         });
       })();
 

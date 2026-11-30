@@ -157,6 +157,7 @@
       const HexCamera = {
         zoomStage: 0, // 預設以全景視野俯瞰 24×12 巨型戰場，也可隨時放大至 1.3x / 1.75x 或拖曳平移
         zoomLevels: [0.90, 1.75, 2.50],
+        customScale: null,
         camX: WORLD_MAP_W * 0.5,
         camY: WORLD_MAP_H * 0.5,
         edgeVx: 0,
@@ -167,7 +168,14 @@
         dragStartY: 0,
         camStartX: 0,
         camStartY: 0,
-        get scale() { return this.zoomLevels[this.zoomStage] || 0.90; },
+        get scale() { return this.customScale !== null ? this.customScale : (this.zoomLevels[this.zoomStage] || 0.90); },
+        set scale(v) {
+          if (v === null || v === undefined || Number.isNaN(Number(v))) {
+            this.customScale = null;
+          } else {
+            this.customScale = Math.max(0.85, Math.min(2.60, Number(v)));
+          }
+        },
         clamp() {
           const s = this.scale;
           const halfW = (HEX_W * 0.5) / s;
