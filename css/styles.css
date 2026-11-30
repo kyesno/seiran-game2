@@ -1329,3 +1329,76 @@ html, body {
   }
 }
 
+/* === v12.5 Solid System Menu, Zero-Overlap Mobile Layout & Closable Info Drawer === */
+/* 1. Fix transparent #topSystemDrawer (bg-slate-900/98 wasn't in offline bundle!) & prevent header overflow clipping */
+#topSystemDrawer {
+  position: fixed !important;
+  top: 48px !important;
+  right: 8px !important;
+  width: min(260px, calc(100vw - 16px)) !important;
+  max-height: calc(100dvh - 60px) !important;
+  overflow-y: auto !important;
+  z-index: 85 !important;
+  background: #0f172a !important;
+  border: 2px solid rgba(129, 140, 248, 0.8) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.96) !important;
+}
+
+@media (max-width: 1023px), (max-height: 560px) {
+  /* Hide duplicate desktop sidebar button on mobile; use dedicated bottom-left Info button instead */
+  #btnToggleSidePanel {
+    display: none !important;
+  }
+  /* Move Info/Log drawer toggle to empty bottom-left corner so it NEVER overlaps top zoom bar! */
+  #btnMobileInfoDrawerToggle {
+    display: inline-flex !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: 8px !important;
+    left: 8px !important;
+    z-index: 26 !important;
+    padding: 8px 11px !important;
+    font-size: 12px !important;
+    background: rgba(15, 23, 42, 0.94) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.7) !important;
+  }
+  /* Compact top zoom bar on mobile (single clean row, zero overlap) */
+  #hexMapViewport > div.top-2\.5 {
+    top: 6px !important;
+    left: 6px !important;
+    right: 6px !important;
+    padding: 4px 6px !important;
+    gap: 4px !important;
+    justify-content: center !important;
+    background: rgba(15, 23, 42, 0.92) !important;
+  }
+  #hexMapViewport > div.top-2\.5 > span {
+    display: none !important;
+  }
+  #hexMapViewport .hex-zoom-btn,
+  #hexMapViewport #btnResetHexCamera {
+    padding: 4px 7px !important;
+    font-size: 10.5px !important;
+    white-space: nowrap !important;
+  }
+  /* Solid opaque Info Drawer on mobile, sits cleanly above board & zoom bar */
+  #hexMapView > aside {
+    background: #0f172a !important;
+    border: 2px solid rgba(129, 140, 248, 0.75) !important;
+    border-radius: 14px !important;
+    z-index: 70 !important;
+    top: 48px !important;
+    right: 8px !important;
+    bottom: auto !important;
+    width: min(340px, calc(100vw - 16px)) !important;
+    max-height: calc(100dvh - 64px) !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.95) !important;
+  }
+  #btnCloseMobileInfoDrawer {
+    padding: 4px 10px !important;
+    font-size: 12px !important;
+    min-height: 28px !important;
+    flex-shrink: 0 !important;
+  }
+}
+
