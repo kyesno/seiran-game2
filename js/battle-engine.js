@@ -3601,7 +3601,7 @@
       let sidePanelCollapsed = false;
       document.getElementById('btnToggleSidePanel')?.addEventListener('click', (e) => {
         const hexAsideMobile = document.querySelector('#hexMapView > aside');
-        if (window.innerWidth <= 1023 && hexAsideMobile && typeof window.__setMobileInfoDrawer === 'function') {
+        if ((window.innerWidth <= 1023 || window.innerHeight <= 560) && hexAsideMobile && typeof window.__setMobileInfoDrawer === 'function') {
           const isOpen = hexAsideMobile.classList.contains('mobile-drawer-open');
           window.__setMobileInfoDrawer(!isOpen);
           e.currentTarget.textContent = !isOpen ? '✕ 收起資訊' : '◫ 展開側欄';
