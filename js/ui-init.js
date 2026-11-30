@@ -918,10 +918,8 @@
           const nextU = list[(idx + 1) % list.length];
           lastCycledUnitUid = nextU.uid;
           // Center camera smoothly on the unit if zoomed in
-          if (typeof hexCam !== 'undefined' && typeof hexToPixel === 'function' && hexCam.zoom > 1) {
-            const pos = hexToPixel(nextU.col, nextU.row);
-            hexCam.x = Math.max(0, Math.min(HEX_W - HEX_W / hexCam.zoom, pos.x - (HEX_W / hexCam.zoom) * 0.5));
-            hexCam.y = Math.max(0, Math.min(HEX_H - HEX_H / hexCam.zoom, pos.y - (HEX_H / hexCam.zoom) * 0.5));
+          if (typeof HexCamera !== 'undefined' && HexCamera.scale > 1.05 && typeof HexCamera.focusOnHex === 'function') {
+            HexCamera.focusOnHex(nextU.col, nextU.row);
           }
           selectHex(nextU.col, nextU.row, true, true);
           Sfx.play('shoot_light');

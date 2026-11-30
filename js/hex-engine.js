@@ -4426,16 +4426,35 @@
           document.getElementById('mobilePortraitPrompt')?.classList.add('portrait-dismissed');
         });
 
-        // 手機/平板棋盤右側資訊抽屜開關
+        // 手機/平板棋盤右側資訊抽屜開關（支援抽屜內✕鈕、頂部收合鈕與點棋盤自動關閉）
         const infoDrawerBtn = document.getElementById('btnMobileInfoDrawerToggle');
+        const closeDrawerBtn = document.getElementById('btnCloseMobileInfoDrawer');
         const hexAsideEl = document.querySelector('#hexMapView > aside');
+        function setMobileInfoDrawer(open) {
+          if (!hexAsideEl) return;
+          hexAsideEl.classList.toggle('mobile-drawer-open', !!open);
+          if (open) hexAsideEl.classList.remove('hidden');
+          if (infoDrawerBtn) infoDrawerBtn.textContent = open ? '✕ 收起資訊' : 'ℹ️ 資訊/戰報';
+        }
+        window.__setMobileInfoDrawer = setMobileInfoDrawer;
         if (infoDrawerBtn && hexAsideEl) {
           infoDrawerBtn.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            const isOpen = hexAsideEl.classList.toggle('mobile-drawer-open');
-            infoDrawerBtn.textContent = isOpen ? '✕ 收起資訊' : 'ℹ️ 資訊/戰報';
+            const willOpen = !hexAsideEl.classList.contains('mobile-drawer-open');
+            setMobileInfoDrawer(willOpen);
           });
         }
+        if (closeDrawerBtn) {
+          closeDrawerBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            setMobileInfoDrawer(false);
+          });
+        }
+        hexCanvas?.addEventListener('touchstart', () => {
+          if (hexAsideEl?.classList.contains('mobile-drawer-open')) {
+            setMobileInfoDrawer(false);
+          }
+        }, { passive: true });
 
         // 左下角 360° 圓形虛擬搖桿多點觸控實作
         const joyBase = document.getElementById('mobileJoyBase');
