@@ -242,15 +242,30 @@
       let _lastFrameTs = 0;
       let _frameAccum = 0;
       let _lastLoopLayer = '';
+      let _lastHexRenderTs = 0;
+      let _lastMobileSyncTs = 0;
       function gameLoop(now) {
         const ts = typeof now === 'number' ? now : performance.now();
+        if (document.hidden) {
+          _lastFrameTs = ts;
+          _frameAccum = 0;
+          rafId = requestAnimationFrame(gameLoop);
+          return;
+        }
         if (activeLayer !== _lastLoopLayer) {
           _lastLoopLayer = activeLayer;
           _lastFrameTs = ts;
           _frameAccum = 0;
+          _lastHexRenderTs = 0;
         }
         if (activeLayer === 'hex') {
-          renderHexMap();
+          const isHexAnimating =
+            (typeof HexCamera !== 'undefined' && (HexCamera.edgeVx !== 0 || HexCamera.edgeVy !== 0)) ||
+            (typeof HexWorld !== 'undefined' && ((HexWorld.artilleryShells && HexWorld.artilleryShells.length > 0) || (HexWorld.floatEffects && HexWorld.floatEffects.length > 0) || !!HexWorld.isEnemyTurnRunning));
+          if (isHexAnimating || (ts - _lastHexRenderTs >= 66)) {
+            renderHexMap();
+            _lastHexRenderTs = ts;
+          }
         } else {
           if (!_lastFrameTs) _lastFrameTs = ts;
           const delta = Math.min(100, Math.max(0, ts - _lastFrameTs));
@@ -264,6 +279,10 @@
           }
           if (steps >= 4) _frameAccum = 0;
           renderScene();
+          if (ts - _lastMobileSyncTs >= 120 && typeof window.__syncMobileTouchOverlay === 'function') {
+            window.__syncMobileTouchOverlay();
+            _lastMobileSyncTs = ts;
+          }
         }
         rafId = requestAnimationFrame(gameLoop);
       }

@@ -3424,126 +3424,185 @@
         hideHexCommandMenu();
         setHexActionMode(null);
 
-        // 先結算我方基地生產佇列倒數與車廂急救（讓本回合剛完工的單位可立即進駐機庫參與守城協防）
-        for (let i = HexWorld.buildQueue.length - 1; i >= 0; i--) {
-          const item = HexWorld.buildQueue[i];
-          item.turnsLeft -= 1;
-          if (item.turnsLeft <= 0) {
-            if (HexWorld.hangar.length < HexWorld.maxHangar) {
+        function settleBuildQueueForTeam(team) {
+          const isEnemy = team === 'enemy';
+          const queue = isEnemy ? (HexWorld.enemyBuildQueue = HexWorld.enemyBuildQueue || []) : HexWorld.buildQueue;
+          const hangar = isEnemy ? HexWorld.enemyHangar : HexWorld.hangar;
+          const basePos = isEnemy ? ENEMY_BASE_POS : ALLY_BASE_POS;
+          for (let i = queue.length - 1; i >= 0; i--) {
+            const item = queue[i];
+            item.turnsLeft -= 1;
+            if (item.turnsLeft <= 0 && hangar.length < HexWorld.maxHangar) {
               if (item.reclassFromUnit) {
                 const vet = item.reclassFromUnit;
                 const oldName = vet.name;
                 applyReclassSpecToUnit(vet, item.spec);
-                HexWorld.hangar.push(vet);
-                HexWorld.buildQueue.splice(i, 1);
-                addHexLog(`👑 【轉職改裝完成進駐機庫】${oldName} 已完成訓練轉職為 ${vet.name} (完整繼承成長 DEF+${vet.bonusDef || 0})，進入基地機庫待命！`, 'text-fuchsia-300 font-bold');
+                hangar.push(vet);
+                queue.splice(i, 1);
+                addHexLog(isEnemy
+                  ? `🔴 【2P 紅方轉職完成進駐機庫】${oldName} 已轉職為 ${vet.name} (完整繼承成長 DEF+${vet.bonusDef || 0})，進入紅方機庫！`
+                  : `👑 【轉職改裝完成進駐機庫】${oldName} 已完成訓練轉職為 ${vet.name} (完整繼承成長 DEF+${vet.bonusDef || 0})，進入基地機庫待命！`,
+                  isEnemy ? 'text-rose-300 font-bold' : 'text-fuchsia-300 font-bold');
               } else {
-                const built = createHexUnitFromSpec(item.factionKey, item.spec, ALLY_BASE_POS.col, ALLY_BASE_POS.row, 'ally');
-                HexWorld.hangar.push(built);
-                HexWorld.buildQueue.splice(i, 1);
-                addHexLog(`🚀 【生產完成進駐機庫】${built.name} 已進入主基地機庫 (${HexWorld.hangar.length}/${HexWorld.maxHangar})！`, 'text-cyan-300 font-bold');
+                const built = createHexUnitFromSpec(item.factionKey, item.spec, basePos.col, basePos.row, team);
+                hangar.push(built);
+                queue.splice(i, 1);
+                addHexLog(isEnemy
+                  ? `🔴 【2P 紅方生產完成進駐機庫】${built.name} 已進入紅方基地機庫 (${hangar.length}/${HexWorld.maxHangar})！`
+                  : `🚀 【生產完成進駐機庫】${built.name} 已進入主基地機庫 (${hangar.length}/${HexWorld.maxHangar})！`,
+                  isEnemy ? 'text-rose-300 font-bold' : 'text-cyan-300 font-bold');
               }
             }
           }
         }
 
-        // 【V2.4 後勤強化】基地機庫與載具車廂內的單位，每回合皆恢復 50% 最大生命值，並回滿必殺技彈藥 (ammo) 與地圖砲彈 (mapShells)！
-        let healedHangarCount = 0;
-        let resuppliedHangarCount = 0;
-        [HexWorld.hangar, HexWorld.enemyHangar].forEach(hList => {
+        function healHangarAndCargoForTeam(team) {
+          const isEnemy = team === 'enemy';
+          const hList = isEnemy ? HexWorld.enemyHangar : HexWorld.hangar;
+          let healedHangarCount = 0;
+          let resuppliedHangarCount = 0;
           (hList || []).forEach(hUnit => {
             const healAmt = Math.round(hUnit.maxHp * 0.50);
             if (hUnit.hp < hUnit.maxHp) {
               hUnit.hp = Math.min(hUnit.maxHp, hUnit.hp + healAmt);
-              if (hUnit.team === 'ally') healedHangarCount++;
+              healedHangarCount++;
             }
             if (hUnit.maxAmmo && hUnit.ammo < hUnit.maxAmmo) {
               hUnit.ammo = hUnit.maxAmmo;
-              if (hUnit.team === 'ally') resuppliedHangarCount++;
+              resuppliedHangarCount++;
             }
             if (hUnit.canArtillery && hUnit.maxMapShells && hUnit.mapShells < hUnit.maxMapShells) {
               hUnit.mapShells = hUnit.maxMapShells;
-              if (hUnit.team === 'ally') resuppliedHangarCount++;
+              resuppliedHangarCount++;
             }
           });
-        });
-        if (healedHangarCount > 0 || resuppliedHangarCount > 0) {
-          addHexLog(`🏫💚 【基地機庫後勤整備】機庫內待命單位已恢復 50% HP 並回滿必殺技與火砲彈藥！`, 'text-teal-300 font-bold');
+          if (!isEnemy && (healedHangarCount > 0 || resuppliedHangarCount > 0)) {
+            addHexLog(`🏫💚 【基地機庫後勤整備】機庫內待命單位已恢復 50% HP 並回滿必殺技與火砲彈藥！`, 'text-teal-300 font-bold');
+          } else if (isEnemy && HexWorld.gameMode === 'local_pvp' && (healedHangarCount > 0 || resuppliedHangarCount > 0)) {
+            addHexLog(`🏫🔴 【2P 紅方機庫後勤整備】紅方機庫待命單位已恢復 50% HP 並回滿必殺技與火砲彈藥！`, 'text-rose-300 font-bold');
+          }
+
+          let healedCount = 0;
+          let resuppliedCargoCount = 0;
+          HexWorld.units.forEach(u => {
+            if (u.team === team && u.isVehicle && u.cargo && u.cargo.length > 0) {
+              u.cargo.forEach(passenger => {
+                const healAmt = Math.round(passenger.maxHp * 0.50);
+                if (passenger.hp < passenger.maxHp) {
+                  passenger.hp = Math.min(passenger.maxHp, passenger.hp + healAmt);
+                  healedCount++;
+                }
+                if (passenger.maxAmmo && passenger.ammo < passenger.maxAmmo) {
+                  passenger.ammo = passenger.maxAmmo;
+                  resuppliedCargoCount++;
+                }
+                if (passenger.canArtillery && passenger.maxMapShells && passenger.mapShells < passenger.maxMapShells) {
+                  passenger.mapShells = passenger.maxMapShells;
+                  resuppliedCargoCount++;
+                }
+              });
+            }
+          });
+          if (!isEnemy && (healedCount > 0 || resuppliedCargoCount > 0)) {
+            addHexLog(`🏥🚌 【魔導載具車廂後勤】車內搭乘單位已恢復 50% HP 並回滿必殺技與火砲彈藥！`, 'text-cyan-300 font-bold');
+          } else if (isEnemy && HexWorld.gameMode === 'local_pvp' && (healedCount > 0 || resuppliedCargoCount > 0)) {
+            addHexLog(`🏥🔴 【2P 紅方載具車廂後勤】紅方車內搭乘單位已恢復 50% HP 並回滿必殺技與火砲彈藥！`, 'text-rose-300 font-bold');
+          }
         }
 
-        let healedCount = 0;
-        let resuppliedCargoCount = 0;
-        HexWorld.units.forEach(u => {
-          if (u.isVehicle && u.cargo && u.cargo.length > 0) {
-            u.cargo.forEach(passenger => {
-              const healAmt = Math.round(passenger.maxHp * 0.50);
-              if (passenger.hp < passenger.maxHp) {
-                passenger.hp = Math.min(passenger.maxHp, passenger.hp + healAmt);
-                if (u.team === 'ally') healedCount++;
-              }
-              if (passenger.maxAmmo && passenger.ammo < passenger.maxAmmo) {
-                passenger.ammo = passenger.maxAmmo;
-                if (u.team === 'ally') resuppliedCargoCount++;
-              }
-              if (passenger.canArtillery && passenger.maxMapShells && passenger.mapShells < passenger.maxMapShells) {
-                passenger.mapShells = passenger.maxMapShells;
-                if (u.team === 'ally') resuppliedCargoCount++;
+        // 本地雙人 PvP 對稱結算：每方只結算自己的佇列/機庫/車廂與回合領地收入/砲兵補給/基地回血
+        if (HexWorld.gameMode === 'local_pvp') {
+          const finishingTeam = HexWorld.activeTeam === 'enemy' ? 'enemy' : 'ally';
+          settleBuildQueueForTeam(finishingTeam);
+          healHangarAndCargoForTeam(finishingTeam);
+
+          if (finishingTeam === 'ally') {
+            HexWorld.activeTeam = 'enemy';
+            let p2Inc = 0;
+            HexWorld.tiles.forEach(t => {
+              if (t.owner === 'enemy') p2Inc += (t.income || 0);
+              if (t.type === 'enemy_base' && t.hp > 0 && t.hp < t.maxHp) {
+                t.hp = Math.min(t.maxHp, t.hp + 60);
               }
             });
-          }
-        });
-        if (healedCount > 0 || resuppliedCargoCount > 0) {
-          addHexLog(`🏥🚌 【魔導載具車廂後勤】車內搭乘單位已恢復 50% HP 並回滿必殺技與火砲彈藥！`, 'text-cyan-300 font-bold');
-        }
-
-        // 啟動視覺化逐步敵方回合佇列（每個敵方單位逐一對焦移動、砲擊不覆蓋、可觸發多次接戰，全部結束後才進入下一回合）
-        if (HexWorld.gameMode === 'local_pvp') {
-          if (HexWorld.activeTeam === 'ally') {
-            HexWorld.activeTeam = 'enemy';
-            let p2Inc = 150;
-            HexWorld.tiles.forEach(t => { if (t.owner === 'enemy') p2Inc += (t.income || 0); });
             HexWorld.enemyGold = (HexWorld.enemyGold || 0) + p2Inc;
+            HexWorld.enemyHangar.forEach(hu => {
+              hu.moved = false;
+              hu.acted = false;
+              hu.enteredBaseTurn = undefined;
+              hu.justDeployed = false;
+            });
             HexWorld.units.forEach(u => {
               if (u.team === 'enemy') {
-                u.moved = false; u.acted = false; u.justDeployed = false; u.spawnLock = false;
+                u.moved = false;
+                u.acted = false;
+                u.justDeployed = false;
+                u.spawnLock = false;
+                u.boardedThisTurn = false;
+                u.waitingToEngageUid = null;
+                u.engagedIn25DThisTurn = false;
+                u.prevCol = undefined;
+                u.prevRow = undefined;
+                if (u.canArtillery && u.mapShells < u.maxMapShells && canUnitResupplyShells(u)) {
+                  u.mapShells = u.maxMapShells;
+                  addHexLog(`📦 【2P 紅方後勤補給】${u.name} 位於基地/載具旁，自動補滿長程作戰砲彈 (${u.mapShells}/${u.maxMapShells})！`, 'text-rose-300');
+                }
               }
             });
-            // 結算 2P 紅方基地佇列
-            HexWorld.enemyBuildQueue = HexWorld.enemyBuildQueue || [];
-            for (let i = HexWorld.enemyBuildQueue.length - 1; i >= 0; i--) {
-              const item = HexWorld.enemyBuildQueue[i];
-              item.turnsLeft -= 1;
-              if (item.turnsLeft <= 0 && HexWorld.enemyHangar.length < HexWorld.maxHangar) {
-                const built = createHexUnitFromSpec(item.factionKey, item.spec, ENEMY_BASE_POS.col, ENEMY_BASE_POS.row, 'enemy');
-                HexWorld.enemyHangar.push(built);
-                HexWorld.enemyBuildQueue.splice(i, 1);
-                addHexLog(`🔴 【2P 紅方生產完成】${built.name} 已進入紅方基地機庫！`, 'text-rose-300 font-bold');
-              }
-            }
             addHexLog(`🔴 【輪到 2P 紅方回合】紅方獲得領地收入 +${p2Inc}G！請 2P 操作紅方部隊！`, 'text-rose-300 font-black');
             Sfx.play('burst');
             updateHexUi();
+            renderBaseModalContent();
             renderHexMap();
             saveTurnAutosave(false, { reason: 'turn_start' });
           } else {
             HexWorld.activeTeam = 'ally';
             HexWorld.turn += 1;
-            let p1Inc = 150;
-            HexWorld.tiles.forEach(t => { if (t.owner === 'ally') p1Inc += (t.income || 0); });
+            let p1Inc = 0;
+            HexWorld.tiles.forEach(t => {
+              if (t.owner === 'ally') p1Inc += (t.income || 0);
+              if (t.type === 'ally_base' && t.hp > 0 && t.hp < t.maxHp) {
+                t.hp = Math.min(t.maxHp, t.hp + 60);
+              }
+            });
             HexWorld.gold = (HexWorld.gold || 0) + p1Inc;
+            HexWorld.hangar.forEach(hu => {
+              hu.moved = false;
+              hu.acted = false;
+              hu.enteredBaseTurn = undefined;
+              hu.justDeployed = false;
+            });
             HexWorld.units.forEach(u => {
               if (u.team === 'ally') {
-                u.moved = false; u.acted = false; u.justDeployed = false; u.spawnLock = false;
+                u.moved = false;
+                u.acted = false;
+                u.justDeployed = false;
+                u.spawnLock = false;
+                u.boardedThisTurn = false;
+                u.waitingToEngageUid = null;
+                u.engagedIn25DThisTurn = false;
+                u.prevCol = undefined;
+                u.prevRow = undefined;
+                if (u.canArtillery && u.mapShells < u.maxMapShells && canUnitResupplyShells(u)) {
+                  u.mapShells = u.maxMapShells;
+                  addHexLog(`📦 【1P 藍方後勤補給】${u.name} 位於基地/載具旁，自動補滿長程作戰砲彈 (${u.mapShells}/${u.maxMapShells})！`, 'text-emerald-300');
+                }
               }
             });
             addHexLog(`🔵 【TURN ${HexWorld.turn}・輪到 1P 藍方回合】藍方獲得領地收入 +${p1Inc}G！`, 'text-sky-300 font-black');
             Sfx.play('burst');
             updateHexUi();
+            renderBaseModalContent();
             renderHexMap();
             saveTurnAutosave(false, { reason: 'turn_start' });
           }
           return;
         }
+
+        // 單人模式：先結算我方基地生產佇列倒數與雙方機庫/車廂後勤（讓剛完工的單位可立即進駐機庫參與守城協防）
+        settleBuildQueueForTeam('ally');
+        healHangarAndCargoForTeam('ally');
+        healHangarAndCargoForTeam('enemy');
         runEnemyStrategicTurnAI();
       });
 
@@ -4406,7 +4465,9 @@
             }
           }
         }
-        setInterval(syncMobileTouchOverlay, 120);
+        window.__syncMobileTouchOverlay = syncMobileTouchOverlay;
+        window.addEventListener('resize', syncMobileTouchOverlay);
+        syncMobileTouchOverlay();
 
         if (joyBtnDrawer) {
           joyBtnDrawer.addEventListener('click', () => {

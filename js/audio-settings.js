@@ -424,6 +424,7 @@
           if (typeof resizeCanvas === 'function') resizeCanvas();
         }
         syncTopBarBattleLock();
+        if (typeof window.__syncMobileTouchOverlay === 'function') window.__syncMobileTouchOverlay();
         if (typeof Bgm !== 'undefined' && Bgm.enabled) Bgm.start();
       }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'magic-academy-tactics-v12-7-autosave';
+const CACHE_NAME = 'magic-academy-tactics-v12-8-complete';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -37,8 +37,17 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  const isDoc = event.request.mode === 'navigate' || event.request.url.endsWith('.html') || event.request.url.endsWith('/');
-  if (isDoc) {
+  const reqPath = (() => {
+    try { return new URL(event.request.url).pathname.toLowerCase(); } catch (_) { return event.request.url.toLowerCase(); }
+  })();
+  const isAppShell =
+    event.request.mode === 'navigate' ||
+    reqPath.endsWith('/') ||
+    reqPath.endsWith('.html') ||
+    reqPath.endsWith('.js') ||
+    reqPath.endsWith('.css') ||
+    reqPath.endsWith('manifest.json');
+  if (isAppShell) {
     event.respondWith(
       fetch(event.request).then((resp) => {
         if (resp && resp.status === 200) {
