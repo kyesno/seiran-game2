@@ -1,4 +1,4 @@
-const CACHE_NAME = 'magic-academy-tactics-v12-6-bugfix';
+const CACHE_NAME = 'magic-academy-tactics-v12-7-autosave';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -15,7 +15,9 @@ const CORE_ASSETS = [
   './assets/bg_campus_loop.webp',
   './assets/bg_floor_loop.webp',
   './assets/scenes/base_hangar_bg.jpg',
-  './assets/scenes/battle_stage_bg.jpg'
+  './assets/scenes/battle_stage_bg.jpg',
+  './assets/bgm/ost_academy_tactics_map.mp3',
+  './assets/bgm/ost_academy_battle_fury.mp3'
 ];
 
 self.addEventListener('install', (event) => {

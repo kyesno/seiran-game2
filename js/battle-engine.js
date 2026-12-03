@@ -432,6 +432,8 @@
         if (HexWorld.isEnemyTurnRunning && !HexWorld.victoryAchieved) {
           updateEnemyTurnBanner(`🔴 接戰結算完畢，繼續執行剩餘敵方部隊行動 (尚餘 ${HexWorld.enemyTurnQueue ? HexWorld.enemyTurnQueue.length : 0} 員)...`);
           scheduleEnemyTurnStep(processNextEnemyUnitInTurn, 600);
+        } else if (!HexWorld.victoryAchieved && HexWorld.hasActiveMatch && typeof saveTurnAutosave === 'function') {
+          saveTurnAutosave(true, { reason: 'post_battle' });
         }
       }
 
@@ -3516,6 +3518,7 @@
           enemyFaction: HexWorld.enemyFaction || 'prefect',
           resetHeroCampaign: false
         });
+        if (typeof saveTurnAutosave === 'function') saveTurnAutosave(false, { reason: 'turn_start' });
       });
       document.getElementById('btnDefeatOpenSave')?.addEventListener('click', () => {
         document.getElementById('defeatScreenModal')?.classList.add('hidden');

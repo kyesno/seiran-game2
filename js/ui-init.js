@@ -390,7 +390,10 @@
           });
           box.innerHTML = autoCardT + cards.join('');
           document.getElementById('btnTitleLoadAutosave')?.addEventListener('click', () => {
-            if (loadAutosave()) document.getElementById('startMenuModal')?.classList.add('hidden');
+            if (loadAutosave()) {
+              document.getElementById('startMenuModal')?.classList.add('hidden');
+              switchLayer('hex');
+            }
           });
           box.querySelectorAll('.btn-slot-save').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -432,6 +435,7 @@
           btnSetLoop.textContent = GameState.loopStageEnabled ? '開啟中' : '固定邊界';
           btnSetLoop.className = GameState.loopStageEnabled ? 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black' : 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400 font-bold';
         }
+        if (typeof syncAutoSaveButtons === 'function') syncAutoSaveButtons();
       }
 
       function switchTitleSection(sec) {
@@ -495,7 +499,7 @@
         const btnTitleLoadConfirm = document.getElementById('btnTitleLoadConfirm');
         if (btnTitleLoadConfirm) {
           btnTitleLoadConfirm.addEventListener('click', () => {
-            const slotToLoad = [1, 2, 3].find(s => !!readRawSaveFromSlot(s)) || 1;
+            const slotToLoad = ['auto', 1, 2, 3].find(s => !!readRawSaveFromSlot(s)) || 1;
             if (loadGameFromSlot(slotToLoad)) {
               document.getElementById('startMenuModal').classList.add('hidden');
               switchLayer('hex');
@@ -638,10 +642,9 @@
           });
           HexWorld.hasActiveMatch = true;
           syncResumeCurrentGameBtn();
-          HexWorld.hasActiveMatch = true;
-          syncResumeCurrentGameBtn();
           switchLayer('hex');
           startModal.classList.add('hidden');
+          saveTurnAutosave(false, { reason: 'turn_start' });
           Sfx.play('burst');
         });
       });
@@ -705,6 +708,7 @@
         syncResumeCurrentGameBtn();
         switchLayer('hex');
         startModal.classList.add('hidden');
+        saveTurnAutosave(false, { reason: 'turn_start' });
         Sfx.play('burst');
         addHexLog('👥 【雙人玩家熱座對戰開始！】1P 藍方先攻，按結束回合後切換至 2P 紅方，接戰自動進入雙人同屏 2.5D 對打！', 'text-amber-300 font-black');
       });
@@ -734,6 +738,7 @@
           syncResumeCurrentGameBtn();
           switchLayer('hex');
           startModal.classList.add('hidden');
+          saveTurnAutosave(false, { reason: 'turn_start' });
           Sfx.play('burst');
         });
       }
@@ -751,6 +756,7 @@
           syncResumeCurrentGameBtn();
           switchLayer('hex');
           startModal.classList.add('hidden');
+          saveTurnAutosave(false, { reason: 'turn_start' });
           Sfx.play('burst');
         });
       });
@@ -826,7 +832,9 @@
           if (typeof saved.bgmEnabled === 'boolean') Bgm.enabled = saved.bgmEnabled;
           if (typeof saved.srwAutoClose === 'boolean') srwAutoClose = saved.srwAutoClose;
           if (typeof saved.fastBuildMode === 'boolean') HexWorld.fastBuildMode = saved.fastBuildMode;
-          if (typeof saved.stageLoopEnabled === 'boolean') GameState.stageLoopEnabled = saved.stageLoopEnabled;
+          if (typeof saved.loopStageEnabled === 'boolean') GameState.loopStageEnabled = saved.loopStageEnabled;
+          else if (typeof saved.stageLoopEnabled === 'boolean') GameState.loopStageEnabled = saved.stageLoopEnabled;
+          if (typeof saved.autoSaveEnabled === 'boolean') HexWorld.autoSaveEnabled = saved.autoSaveEnabled;
         }
         const rngBgm = document.getElementById('rngBgmVolume');
         const lblBgm = document.getElementById('lblBgmVol');
@@ -853,10 +861,11 @@
           rngSfx.addEventListener('change', () => Sfx.play('shoot_light'));
         }
         // Hook existing setting buttons to persist on click
-        ['btnTitleSettingAudio', 'btnTitleSettingSrw', 'btnTitleSettingFastBuild', 'btnTitleSettingLoop', 'btnToggleSfxTop', 'btnToggleSrwAuto'].forEach(id => {
+        ['btnTitleSettingAudio', 'btnTitleSettingSrw', 'btnTitleSettingFastBuild', 'btnTitleSettingLoop', 'btnToggleSfxTop', 'btnToggleAudio', 'btnToggleSrwAutoClose', 'btnToggleFastBuild', 'btnToggleLoopStage'].forEach(id => {
           document.getElementById(id)?.addEventListener('click', () => setTimeout(saveUserSettings, 0));
         });
         if (typeof syncAllAudioBgmButtons === 'function') syncAllAudioBgmButtons();
+        if (typeof syncAutoSaveButtons === 'function') syncAutoSaveButtons();
         if (typeof syncTitleSettingsButtons === 'function') syncTitleSettingsButtons();
 
         // 2. 規則速查卡 Modal 綁定

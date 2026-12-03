@@ -18,7 +18,8 @@
             sfxVolume: typeof Sfx !== 'undefined' ? Sfx.volume : 1.0,
             srwAutoClose: typeof srwAutoClose !== 'undefined' ? !!srwAutoClose : false,
             fastBuildMode: typeof HexWorld !== 'undefined' ? !!HexWorld.fastBuildMode : false,
-            stageLoopEnabled: typeof GameState !== 'undefined' ? !!GameState.stageLoopEnabled : true
+            loopStageEnabled: typeof GameState !== 'undefined' ? !!GameState.loopStageEnabled : true,
+            autoSaveEnabled: typeof HexWorld !== 'undefined' ? HexWorld.autoSaveEnabled !== false : true
           };
           localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(payload));
         } catch (e) {}
@@ -265,6 +266,24 @@
         }
       }
 
+      function syncAutoSaveButtons() {
+        const enabled = typeof HexWorld === 'undefined' ? true : (HexWorld.autoSaveEnabled !== false);
+        const btnTop = document.getElementById('btnToggleAutoSaveTop');
+        if (btnTop) {
+          btnTop.textContent = enabled ? '⚡ 自動存檔: 開' : '⚡ 自動存檔: 關';
+          btnTop.className = enabled
+            ? 'w-full px-3 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-500/35 border border-emerald-400/60 text-xs font-black text-emerald-200 text-left'
+            : 'w-full px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-400 text-left';
+        }
+        const btnSet = document.getElementById('btnTitleSettingAutoSave');
+        if (btnSet) {
+          btnSet.textContent = enabled ? '開啟中' : '已關閉';
+          btnSet.className = enabled
+            ? 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black'
+            : 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400 font-bold';
+        }
+      }
+
       const VerifyState = {
         done: new Set(),
         map: {
@@ -342,6 +361,7 @@
         const inLinkedBattle = inBattle && !!GameState.isHexLinkedBattle;
         const lockAlwaysInBattle = [
           'btnOpenBaseModalTop',
+          'btnQuickSaveTop',
           'btnUndoMoveTop',
           'btnEndTurn',
           'btnOpenSaveManagerTop',

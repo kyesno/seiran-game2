@@ -3189,6 +3189,15 @@
                 heroBox.innerHTML += `<div class="mt-2 p-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-fuchsia-500/15 to-indigo-500/20 border border-amber-300/70 text-amber-100 text-xs leading-relaxed">${epiText}${allCleared ? '<div class="mt-1.5 font-black text-emerald-300">🌟 【全四社團制霸達成】你已打通全部 4 條英雄硬核路線，是名副其實的學園大戰略傳奇！</div>' : ''}</div>`;
               }
             }
+          } else if (HexWorld.gameMode === 'story') {
+            heroBox.classList.add('hidden');
+            const curChapter = HexWorld.storyChapter || 1;
+            if (curChapter < 3) {
+              btnNextStage.classList.remove('hidden');
+              btnNextStage.textContent = `🚀 前進經典戰役第 ${curChapter + 1} 章！`;
+            } else {
+              btnNextStage.classList.add('hidden');
+            }
           } else {
             heroBox.classList.add('hidden');
             btnNextStage.classList.add('hidden');
@@ -3200,12 +3209,24 @@
       document.getElementById('btnVictoryNextHeroStage')?.addEventListener('click', () => {
         document.getElementById('victoryScreenModal').classList.add('hidden');
         const nextStage = Math.min(3, (HexWorld.storyChapter || 1) + 1);
-        initHexWorld({
-          mode: 'hero_story',
-          chapter: nextStage,
-          allyFaction: HexWorld.faction,
-          resetHeroCampaign: false
-        });
+        if (HexWorld.gameMode === 'story') {
+          const presets = {
+            1: { mode: 'story', chapter: 1, allyFaction: 'sports', enemyFaction: 'shrine', allyGold: 1600, enemyGold: 2000, allyTech: 2, enemyTech: 2 },
+            2: { mode: 'story', chapter: 2, allyFaction: 'shrine', enemyFaction: 'mech', allyGold: 2600, enemyGold: 3600, allyTech: 2, enemyTech: 3 },
+            3: { mode: 'story', chapter: 3, allyFaction: 'sports', enemyFaction: 'prefect', allyGold: 3600, enemyGold: 5200, allyTech: 2, enemyTech: 3 }
+          };
+          initHexWorld(presets[nextStage] || presets[3]);
+        } else {
+          initHexWorld({
+            mode: 'hero_story',
+            chapter: nextStage,
+            allyFaction: HexWorld.faction,
+            resetHeroCampaign: false
+          });
+        }
+        HexWorld.hasActiveMatch = true;
+        if (typeof syncResumeCurrentGameBtn === 'function') syncResumeCurrentGameBtn();
+        saveTurnAutosave(false, { reason: 'turn_start' });
         Sfx.play('burst');
       });
 
@@ -3503,6 +3524,7 @@
             Sfx.play('burst');
             updateHexUi();
             renderHexMap();
+            saveTurnAutosave(false, { reason: 'turn_start' });
           } else {
             HexWorld.activeTeam = 'ally';
             HexWorld.turn += 1;
@@ -3518,7 +3540,7 @@
             Sfx.play('burst');
             updateHexUi();
             renderHexMap();
-            saveTurnAutosave(true);
+            saveTurnAutosave(false, { reason: 'turn_start' });
           }
           return;
         }
@@ -3561,7 +3583,6 @@
           hu.enteredBaseTurn = undefined;
           hu.justDeployed = false;
         });
-        setTimeout(() => saveTurnAutosave(true), 120);
         HexWorld.units.forEach(u => {
           u.moved = false;
           u.acted = false;
@@ -3582,6 +3603,7 @@
         addHexLog(`🌙 敵方行動結束，進入第 ${HexWorld.turn} 回合（我方行動）！據點產出 +${turnIncome}G，基地機庫待命：${HexWorld.hangar.length}/${HexWorld.maxHangar} 名！`, 'text-emerald-300 font-bold');
         updateHexUi();
         renderBaseModalContent();
+        saveTurnAutosave(false, { reason: 'turn_start' });
       }
 
       function updateEnemyTurnBanner(text) {
@@ -4550,16 +4572,32 @@
 
         // PWA Service Worker 註冊（僅於 http/https 啟用，避免 PC 雙擊 file:// 報錯）
         if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
-          window.addEventListener('load', () => {
+          const registerSw = () => {
             navigator.serviceWorker.register('./sw.js').then((reg) => {
               if (reg && reg.update) reg.update();
             }).catch(() => {});
-          });
+          };
+          if (document.readyState === 'complete') registerSw();
+          else window.addEventListener('load', registerSw);
         }
 
       }, 0);
 
       const AUTOSAVE_STORAGE_KEY = 'magic_hex_autosave_v32';
+      let _quickSaveFlashTimer = null;
+      function flashQuickSaveBadge(turnNum) {
+        const btn = document.getElementById('btnQuickSaveTop');
+        const lbl = document.getElementById('quickSaveTopLabel');
+        if (!btn || !lbl) return;
+        lbl.textContent = `已存 T${turnNum || 1}`;
+        btn.classList.add('border-emerald-300', 'bg-emerald-600/30');
+        if (_quickSaveFlashTimer) clearTimeout(_quickSaveFlashTimer);
+        _quickSaveFlashTimer = setTimeout(() => {
+          lbl.textContent = '快存';
+          btn.classList.remove('border-emerald-300', 'bg-emerald-600/30');
+          _quickSaveFlashTimer = null;
+        }, 1800);
+      }
       function getSaveSlotKey(slotNum) {
         if (slotNum === 'auto') return AUTOSAVE_STORAGE_KEY;
         const s = Number(slotNum) || Number(document.getElementById('selTopSaveSlot')?.value) || 1;
@@ -4568,9 +4606,10 @@
       function readRawAutosave() {
         try { return localStorage.getItem(AUTOSAVE_STORAGE_KEY); } catch (e) { return null; }
       }
-      function saveTurnAutosave(silent = true) {
+      function saveTurnAutosave(silent = true, options = {}) {
         try {
-          if (!HexWorld.hasActiveMatch || !HexWorld.tiles || HexWorld.tiles.length === 0) return;
+          if (!options.force && HexWorld.autoSaveEnabled === false) return false;
+          if (!HexWorld.hasActiveMatch || !HexWorld.tiles || HexWorld.tiles.length === 0) return false;
           HexWorld.units.forEach(u => {
             if (u.team === 'ally' && u.isHero) syncHeroProgressToCampaign(u);
             if (u.team === 'ally' && u.isVehicle && u.cargo) {
@@ -4608,9 +4647,18 @@
             units: HexWorld.units
           });
           localStorage.setItem(AUTOSAVE_STORAGE_KEY, data);
-          if (!silent) addHexLog(`⚡ 【回合自動存檔】已自動保存第 ${HexWorld.turn} 回合進度。`, 'text-emerald-300');
+          flashQuickSaveBadge(HexWorld.turn);
+          if (!silent) {
+            const msg = options.reason === 'manual_quick'
+              ? `💾 【快速存檔】已保存第 ${HexWorld.turn} 回合進度至自動存檔槽！`
+              : `⚡ 【回合自動存檔】已自動保存第 ${HexWorld.turn} 回合進度。`;
+            addHexLog(msg, 'text-emerald-300');
+          }
           if (typeof refreshTitleSaveSummary === 'function') refreshTitleSaveSummary();
-        } catch (e) {}
+          return true;
+        } catch (e) {
+          return false;
+        }
       }
       function loadAutosave() {
         return loadGameFromSlot('auto');
@@ -4698,13 +4746,23 @@
           const parsed = JSON.parse(raw);
           clearEnemyTurnTimers();
           HexWorld.isEnemyTurnRunning = false;
+          HexWorld.enemyTurnQueue = [];
+          HexWorld.currentActingEnemyUid = null;
           HexWorld.pendingEngagement = null;
+          HexWorld.victoryAchieved = false;
+          HexWorld.defeatShown = false;
+          HexWorld.commandMode = null;
+          HexWorld.deployingUnitIdx = -1;
+          HexWorld.unloadingPassengerUid = null;
+          HexWorld.selectedUnit = null;
+          HexWorld.artilleryShells = [];
+          HexWorld.floatEffects = [];
           HexWorld.hasActiveMatch = true;
           syncResumeCurrentGameBtn();
           HexWorld.turn = parsed.turn || 1;
           HexWorld.gameMode = parsed.gameMode || 'story';
-        HexWorld.activeTeam = parsed.activeTeam || 'ally';
-        HexWorld.enemyBuildQueue = parsed.enemyBuildQueue || [];
+          HexWorld.activeTeam = parsed.activeTeam || 'ally';
+          HexWorld.enemyBuildQueue = parsed.enemyBuildQueue || [];
           HexWorld.storyChapter = parsed.storyChapter || 1;
           HexWorld.mapTemplate = parsed.mapTemplate || 'classic';
           HexWorld.faction = parsed.faction || 'sports';
@@ -4727,6 +4785,15 @@
           HexWorld.enemyHangar = parsed.enemyHangar || [];
           HexWorld.tiles = parsed.tiles || HexWorld.tiles;
           HexWorld.units = parsed.units || HexWorld.units;
+
+          GameState.isLocal2P = (HexWorld.gameMode === 'local_pvp');
+          if (typeof syncLocal2PButton === 'function') syncLocal2PButton();
+
+          ['victoryScreenModal', 'defeatScreenModal', 'engagementPreviewCard', 'deployModeBanner', 'inBoardBaseModal'].forEach(id => {
+            document.getElementById(id)?.classList.add('hidden');
+          });
+          hideHexCommandMenu();
+          setHexActionMode(null);
 
           const fBonusEl = document.getElementById('factionBonusText');
           if (fBonusEl && FACTIONS[HexWorld.faction] && FACTIONS[HexWorld.enemyFaction]) {
@@ -4807,7 +4874,10 @@
         });
         box.innerHTML = autoCard + cards.join('');
         document.getElementById('btnLoadAutosaveMgr')?.addEventListener('click', () => {
-          if (loadAutosave()) document.getElementById('modalSaveManager')?.classList.add('hidden');
+          if (loadAutosave()) {
+            document.getElementById('modalSaveManager')?.classList.add('hidden');
+            switchLayer('hex');
+          }
         });
         box.querySelectorAll('.btn-mgr-save').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -4859,7 +4929,15 @@
       });
       
       document.getElementById('btnExportAllSavesJson')?.addEventListener('click', () => {
-        const bundle = { version: '3.7', exportedAt: new Date().toISOString(), slots: {} };
+        const bundle = { version: '3.8', exportedAt: new Date().toISOString(), autosave: null, clearBadges: null, slots: {} };
+        const autoRaw = readRawAutosave();
+        if (autoRaw) {
+          try { bundle.autosave = JSON.parse(autoRaw); } catch (_) {}
+        }
+        try {
+          const rawBadges = localStorage.getItem('magic_hex_clear_badges_v32');
+          if (rawBadges) bundle.clearBadges = JSON.parse(rawBadges);
+        } catch (_) {}
         [1, 2, 3].forEach(s => {
           const raw = readRawSaveFromSlot(s);
           if (raw) {
@@ -4875,7 +4953,7 @@
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        addHexLog('📤 已匯出全槽位離線存檔備份 (.json)！', 'text-emerald-300');
+        addHexLog('📤 已匯出全槽位（含自動存檔與稱霸徽章）離線存檔備份 (.json)！', 'text-emerald-300');
       });
 
       document.getElementById('btnImportAllSavesJson')?.addEventListener('click', () => {
@@ -4890,19 +4968,27 @@
           try {
             const parsed = JSON.parse(String(reader.result || '{}'));
             let importedCount = 0;
+            if (parsed && parsed.autosave && typeof parsed.autosave === 'object') {
+              localStorage.setItem(AUTOSAVE_STORAGE_KEY, JSON.stringify(parsed.autosave));
+              importedCount++;
+            }
+            if (parsed && parsed.clearBadges && typeof parsed.clearBadges === 'object') {
+              const existingBadges = JSON.parse(localStorage.getItem('magic_hex_clear_badges_v32') || '{}');
+              localStorage.setItem('magic_hex_clear_badges_v32', JSON.stringify({ ...existingBadges, ...parsed.clearBadges }));
+            }
             if (parsed && parsed.slots) {
               [1, 2, 3].forEach(s => {
                 const slotData = parsed.slots[`slot${s}`];
                 if (slotData) {
-                  localStorage.setItem(getSaveKeyForSlot(s), JSON.stringify(slotData));
+                  localStorage.setItem(getSaveSlotKey(s), JSON.stringify(slotData));
                   if (s === 1) localStorage.setItem('magic_hex_save_v30', JSON.stringify(slotData));
                   importedCount++;
                 }
               });
             }
             renderSaveManagerModal();
-            if (typeof refreshTitleContinueInfo === 'function') refreshTitleContinueInfo();
-            addHexLog(`📥 已成功匯入 ${importedCount} 個存檔槽位！`, 'text-cyan-300');
+            if (typeof refreshTitleSaveSummary === 'function') refreshTitleSaveSummary();
+            addHexLog(`📥 已成功匯入 ${importedCount} 筆存檔紀錄！`, 'text-cyan-300');
           } catch (err) {
             alert('存檔檔案格式錯誤，無法匯入！');
           }
@@ -4915,11 +5001,54 @@
         document.getElementById('modalSaveManager').classList.add('hidden');
       });
 
+      document.getElementById('btnQuickSaveTop')?.addEventListener('click', () => {
+        if ((typeof activeLayer !== 'undefined' && activeLayer === 'battle') || (typeof isMandatoryEnemyEngagementActive === 'function' && isMandatoryEnemyEngagementActive())) {
+          Sfx.play('clink');
+          return;
+        }
+        const ok = saveTurnAutosave(false, { force: true, reason: 'manual_quick' });
+        if (ok) Sfx.play('shoot_light');
+        else Sfx.play('clink');
+      });
+
+      function toggleAutoSaveSetting() {
+        HexWorld.autoSaveEnabled = (HexWorld.autoSaveEnabled === false);
+        if (typeof syncAutoSaveButtons === 'function') syncAutoSaveButtons();
+        if (typeof saveUserSettings === 'function') saveUserSettings();
+        Sfx.play('shoot_light');
+        if (HexWorld.hasActiveMatch) {
+          addHexLog(HexWorld.autoSaveEnabled ? '⚡ 【自動存檔】已開啟（將於每回合開始與戰後自動保存）。' : '⏸️ 【自動存檔】已關閉（仍可點擊上方「💾 快存」或三槽位手動存檔）。', HexWorld.autoSaveEnabled ? 'text-emerald-300' : 'text-slate-400');
+        }
+      }
+      document.getElementById('btnToggleAutoSaveTop')?.addEventListener('click', toggleAutoSaveSetting);
+      document.getElementById('btnTitleSettingAutoSave')?.addEventListener('click', toggleAutoSaveSetting);
+
+      const tryBackgroundAutosave = () => {
+        if (typeof activeLayer !== 'undefined' && activeLayer === 'hex' && HexWorld.hasActiveMatch && !HexWorld.isEnemyTurnRunning && !HexWorld.pendingEngagement && !HexWorld.victoryAchieved) {
+          saveTurnAutosave(true, { reason: 'background' });
+        }
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) tryBackgroundAutosave();
+      });
+      window.addEventListener('pagehide', tryBackgroundAutosave);
+      window.addEventListener('beforeunload', (e) => {
+        if (HexWorld.hasActiveMatch && !HexWorld.victoryAchieved) {
+          tryBackgroundAutosave();
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+
       document.getElementById('btnSaveGame').addEventListener('click', () => saveGameToSlot());
       document.getElementById('btnLoadGame').addEventListener('click', () => loadGameFromSlot());
 
       document.getElementById('btnResetHexMap').addEventListener('click', () => {
+        if (HexWorld.hasActiveMatch) {
+          if (!window.confirm('確定要重置當前棋盤戰局嗎？未手動儲存的進度將重新開始。')) return;
+        }
         initHexWorld();
+        if (HexWorld.hasActiveMatch) saveTurnAutosave(false, { reason: 'turn_start' });
       });
 
       // 【V11.2 新增】全 8 種單位種類統一圖示與中文標籤（棋盤名牌、右方資訊欄、浮動選單共用）

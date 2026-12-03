@@ -273,6 +273,7 @@
         maxPop: 30,
         maxHangar: 7,          // 基地機庫最大容量上限 7 員（本身+周圍6格）
         fastBuildMode: false,
+        autoSaveEnabled: true,
         catalogFilterTier: 0,
         buildQueue: [],        // 生產佇列 (上限 3 隻)
         hangar: [],            // 我方主基地機庫待命/修理單位 (上限 7 隻，基地被攻時強制出擊！)
@@ -310,6 +311,7 @@
         div.className = colorClass;
         div.textContent = `[T${HexWorld.turn}] ${msg}`;
         box.prepend(div);
+        while (box.children.length > 120) box.lastElementChild.remove();
       }
 
       function getUnitSpec(factionKey, code) {
