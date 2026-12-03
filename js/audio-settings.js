@@ -204,8 +204,6 @@
               if (activeA && activeA.paused) activeA.play().catch(() => {});
               return;
             }
-            if (this.mapAudio && !isBattle === false) { this.mapAudio.pause(); }
-            if (this.battleAudio && isBattle === false) { this.battleAudio.pause(); }
             const playA = isBattle ? this.battleAudio : this.mapAudio;
             const pauseA = isBattle ? this.mapAudio : this.battleAudio;
             if (pauseA) pauseA.pause();
@@ -392,6 +390,7 @@
         const btnBattle = document.getElementById('btnViewBattle');
 
         if (activeLayer === 'hex') {
+          if (typeof clearBattleScheduledActions === 'function') clearBattleScheduledActions();
           if (hexView) hexView.classList.remove('hidden');
           if (battleView) battleView.classList.add('hidden');
           if (btnHex) btnHex.className = 'px-2.5 py-1 rounded-md text-xs font-black bg-indigo-600 text-white shadow';

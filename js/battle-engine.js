@@ -48,11 +48,34 @@
         screenShake: 0,
         isHexLinkedBattle: false,
         activeEngagementPlan: null,
+        scheduledActions: [],
+        battleSessionId: 0,
         entities: [],
         projectiles: [],
         floatingTexts: [],
         hitSparks: []
       };
+
+      function clearBattleScheduledActions() {
+        GameState.scheduledActions = [];
+        GameState.battleSessionId = (GameState.battleSessionId || 0) + 1;
+      }
+
+      function scheduleBattleAction(delayMs, fn) {
+        if (typeof fn !== 'function') return;
+        const frames = Math.max(0, Math.round((Number(delayMs) || 0) / (1000 / 60)));
+        if (frames === 0) {
+          if (activeLayer === 'battle' && !GameState.isTimeUp && !GameState.isWaitingForStart && !GameState.isPaused) {
+            fn();
+          }
+          return;
+        }
+        GameState.scheduledActions.push({
+          frames,
+          fn,
+          sessionId: GameState.battleSessionId || 0
+        });
+      }
 
       function wrapX(x) {
         if (!GameState.loopStageEnabled) {
@@ -215,6 +238,7 @@
       function startBattleFromHexEngagement(plan) {
         GameState.isHexLinkedBattle = true;
         GameState.activeEngagementPlan = plan;
+        clearBattleScheduledActions();
         GameState.entities = [];
         GameState.retiredEntities = [];
         GameState.allyReserveQueue = [];
@@ -296,6 +320,7 @@
       }
 
       function settleBattleBackToHexMap() {
+        clearBattleScheduledActions();
         if (GameState.isHexLinkedBattle && GameState.activeEngagementPlan) {
           const plan = GameState.activeEngagementPlan;
           const defenderCol = plan.defender.col;
@@ -424,6 +449,7 @@
 
       function initEntities(customRolePreset = 'ace', options = {}) {
         GameState.isHexLinkedBattle = false;
+        clearBattleScheduledActions();
         GameState.entities = [];
         GameState.retiredEntities = [];
         GameState.allyReserveQueue = [];
@@ -1063,7 +1089,7 @@
 
           addFloatingText(unit.x, unit.y - 74, '🏹 1鍵：高速穿甲壓制球(破甲45%)！', '#38bdf8', 14);
           [0, 1].forEach(idx => {
-            setTimeout(() => {
+            scheduleBattleAction(idx * 75, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               GameState.projectiles.push({
                 owner: unit,
@@ -1087,7 +1113,7 @@
                 hitIds: new Set(),
                 life: 90
               });
-            }, idx * 75);
+            });
           });
           return;
         }
@@ -1205,7 +1231,7 @@
             unit.x = wrapX(unit.x - unit.facing * 65);
             addFloatingText(unit.x, unit.y - 84, `🧨 ${kName}！(後躍埋設0.6s延遲起爆符)`, '#fb7185', 15);
             addHitSpark(mineX, mineY - 24, '#f43f5e', 48, false);
-            setTimeout(() => {
+            scheduleBattleAction(600, () => {
               if (GameState.isTimeUp || activeLayer !== 'battle') return;
               Sfx.play('artillery');
               addHitSpark(mineX, mineY - 32, '#f97316', 96, true);
@@ -1218,7 +1244,7 @@
                   });
                 }
               });
-            }, 600);
+            });
           } else if (aFac === 'mech') {
             // 極限Cos研：短中距 175px 過載噴發，施放後有 0.65s 過熱硬直給近戰抓破綻
             unit.attackCd = 64;
@@ -1431,7 +1457,7 @@
           });
           const sharedFunnel = new Map();
           [-1.2, -0.4, 0.4, 1.2].forEach((vyOff, idx) => {
-            setTimeout(() => {
+            scheduleBattleAction(idx * 55, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               GameState.projectiles.push({
                 owner: unit, team: unit.team, x: wrapX(unit.x + unit.facing * 36), y: unit.y + vyOff * 12, z: 34,
@@ -1439,7 +1465,7 @@
                 burstGroup: sharedFunnel, multiHitDecay: 0.45, skillLabel: `${kName}(浮游束)`,
                 color: '#38bdf8', pierce: true, isHoming: false, isHeavyControl: false, hitIds: new Set(), life: 68
               });
-            }, idx * 55);
+            });
           });
           updateHud();
           return;
@@ -1469,7 +1495,7 @@
           addFloatingText(unit.x, unit.y - 88, `📸 ${kName}！(破甲50%騰空三連斬＋疾走!)`, '#fde047', 16);
           addHitSpark(unit.x, unit.y - 34, '#fde047', 110, true, 'vfx_hit_starburst');
           [24, 28, 36].forEach((basePow, sIdx) => {
-            setTimeout(() => {
+            scheduleBattleAction(sIdx * 95, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               Sfx.play(sIdx === 2 ? 'punch3' : 'sword_wave');
               addHitSpark(wrapX(unit.x + unit.facing * 34), unit.y - 30, sIdx === 2 ? '#fde047' : '#38bdf8', 84, true);
@@ -1485,7 +1511,7 @@
                   });
                 }
               });
-            }, sIdx * 95);
+            });
           });
           updateHud();
           return;
@@ -1549,7 +1575,7 @@
           addFloatingText(unit.x, unit.y - 82, `⚔️ ${kName}！(瞬影三連斬・${penLabel})`, '#f472b6', 15);
 
           [0, 1, 2].forEach(stepIdx => {
-            setTimeout(() => {
+            scheduleBattleAction(stepIdx * 105, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               unit.x = wrapX(unit.x + unit.facing * 12);
               const slashX = wrapX(unit.x + unit.facing * 24);
@@ -1570,7 +1596,7 @@
                   });
                 }
               });
-            }, stepIdx * 105);
+            });
           });
           updateHud();
           return;
@@ -1741,7 +1767,7 @@
 
           const sharedBurstGroup = new Map();
           [-1.6, 0, 1.6].forEach((vyOffset, idx) => {
-            setTimeout(() => {
+            scheduleBattleAction(idx * 90, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               Sfx.play('shoot_light');
               GameState.projectiles.push({
@@ -1767,7 +1793,7 @@
                 hitIds: new Set(),
                 life: 115
               });
-            }, idx * 90);
+            });
           });
           updateHud();
           return;
@@ -1942,7 +1968,7 @@
           addFloatingText(unit.x, unit.y - 84, `⚔️ ${kName}！(刺客縮地閃現・${penLabel}三連斬)`, '#c084fc', 15);
 
           [0, 1, 2].forEach(stepIdx => {
-            setTimeout(() => {
+            scheduleBattleAction(stepIdx * 95, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               const slashX = wrapX(unit.x + unit.facing * 36);
               Sfx.play(stepIdx === 2 ? 'burst' : 'punch1');
@@ -1960,7 +1986,7 @@
                   });
                 }
               });
-            }, stepIdx * 95);
+            });
           });
           updateHud();
           return;
@@ -1996,7 +2022,7 @@
 
           const sharedFoxGroup = new Map();
           [-2.2, -1.1, 0, 1.1, 2.2].forEach((vyOff, idx) => {
-            setTimeout(() => {
+            scheduleBattleAction(idx * 65, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               GameState.projectiles.push({
                 owner: unit,
@@ -2020,7 +2046,7 @@
                 hitIds: new Set(),
                 life: 115
               });
-            }, idx * 65);
+            });
           });
           updateHud();
           return;
@@ -2174,7 +2200,7 @@
             }
           });
 
-          setTimeout(() => {
+          scheduleBattleAction(180, () => {
             if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
             const crossX = wrapX(unit.x + unit.facing * 88);
             Sfx.play('artillery');
@@ -2193,7 +2219,7 @@
                 });
               }
             });
-          }, 180);
+          });
 
           updateHud();
           return;
@@ -2307,7 +2333,7 @@
           if (isBeam) unit.lightRangedCd += 8;
           const barrageWaves = isStrayShot ? [0] : [0, 1, 2];
           barrageWaves.forEach(wIdx => {
-            setTimeout(() => {
+            scheduleBattleAction(wIdx * 70, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               if (wIdx > 0) Sfx.play('shoot_light');
               const vyOff = isSpread2 ? (wIdx === 0 ? -0.9 : (wIdx === 1 ? 0.9 : 0)) : (wIdx - 1) * 0.35;
@@ -2335,7 +2361,7 @@
                 hitIds: new Set(),
                 life: isBeam ? 96 : (isNote ? 84 : 92)
               });
-            }, wIdx * 70);
+            });
           });
           return;
         }
@@ -2344,7 +2370,7 @@
         if (uStyle === 'beam_shot') unit.lightRangedCd += 10;
         const shots = isStrayShot ? [0] : [0, 1];
         shots.forEach(sIdx => {
-          setTimeout(() => {
+          scheduleBattleAction(sIdx * (uStyle === 'spread2' ? 20 : 85), () => {
             if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
             if (sIdx > 0) Sfx.play('shoot_light');
             const isBeam = uStyle === 'beam_shot';
@@ -2378,7 +2404,7 @@
               hitIds: new Set(),
               life: isBeam ? 95 : (isNote ? 82 : 90)
             });
-          }, sIdx * (uStyle === 'spread2' ? 20 : 85));
+          });
         });
       }
 
@@ -2522,7 +2548,7 @@
           addHitSpark(unit.x, unit.y - 34, '#38bdf8', 150, true, 'vfx_shield_dome');
           const sharedUltF = new Map();
           [-2.0, -1.2, -0.4, 0.4, 1.2, 2.0].forEach((vyOff, idx) => {
-            setTimeout(() => {
+            scheduleBattleAction(idx * 55, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               Sfx.play('laser');
               GameState.projectiles.push({
@@ -2531,7 +2557,7 @@
                 isUltimate: true, burstGroup: sharedUltF, multiHitDecay: 0.50, skillLabel: '全武裝浮游砲束',
                 color: '#38bdf8', pierce: true, isHoming: false, isHeavyControl: true, hitIds: new Set(), life: 56
               });
-            }, idx * 55);
+            });
           });
           updateHud();
           return;
@@ -2548,7 +2574,7 @@
           }
           addFloatingText(unit.x, unit.y - 94, `📸 必殺・頭條獨家極速快門四連處決！(破甲60%・ATK+25% | 餘${unit.ammo}/${unit.maxAmmo})`, '#fde047', 16);
           [0, 1, 2, 3].forEach(sIdx => {
-            setTimeout(() => {
+            scheduleBattleAction(sIdx * 85, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               Sfx.play(sIdx === 3 ? 'burst' : 'sword_wave');
               addHitSpark(wrapX(unit.x + unit.facing * 38), unit.y - 32, sIdx % 2 === 0 ? '#fde047' : '#38bdf8', 98, true);
@@ -2562,7 +2588,7 @@
                   });
                 }
               });
-            }, sIdx * 85);
+            });
           });
           updateHud();
           return;
@@ -2573,7 +2599,7 @@
           addFloatingText(unit.x, unit.y - 94, `✨ 必殺・星塵五連魔導星彈！(遠攻5連發・命中遞減 | 餘${unit.ammo}/${unit.maxAmmo})`, '#e879f9', 16);
           const sharedStarBurst = new Map();
           [-1.5, -0.75, 0, 0.75, 1.5].forEach((vySpread, idx) => {
-            setTimeout(() => {
+            scheduleBattleAction(idx * 85, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               Sfx.play('shoot_heavy');
               addHitSpark(wrapX(unit.x + unit.facing * 42), unit.y - 34, '#e879f9', 64, true, 'vfx_magic_star');
@@ -2600,7 +2626,7 @@
                 hitIds: new Set(),
                 life: 58
               });
-            }, idx * 85);
+            });
           });
           updateHud();
           return;
@@ -2614,7 +2640,7 @@
           unit.superArmorTimer = 95;
           addFloatingText(unit.x, unit.y - 96, `🔥 必殺・霸王蓄力中 (1.0秒後天崩重擊＋2秒暈眩！)`, '#f43f5e', 16);
           addHitSpark(unit.x, unit.y - 32, '#f59e0b', 95, true, 'vfx_boost_aura');
-          setTimeout(() => {
+          scheduleBattleAction(1000, () => {
             if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
             Sfx.play('artillery');
             GameState.screenShake = 13;
@@ -2639,7 +2665,7 @@
                 });
               }
             });
-          }, 1000);
+          });
           updateHud();
           return;
         }
@@ -2705,7 +2731,7 @@
           applySingleBattleBuff(0.20, 0);
           addFloatingText(unit.x, unit.y - 94, `👑 必殺・王權雙重圓舞斬！(2連大範圍圓斬 | 餘${unit.ammo}/${unit.maxAmmo})`, '#fde047', 16);
           [0, 1].forEach(hitIdx => {
-            setTimeout(() => {
+            scheduleBattleAction(hitIdx * 240, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               Sfx.play('burst');
               GameState.screenShake = 8;
@@ -2726,7 +2752,7 @@
                   });
                 }
               });
-            }, hitIdx * 240);
+            });
           });
           updateHud();
           return;
@@ -2856,7 +2882,7 @@
               const dropX = locked ? wrapX(locked.x + (idx - 1.5) * 28) : wrapX(unit.x + unit.facing * (150 + idx * 70));
               const dropY = locked ? locked.y : unit.y;
               addHitSpark(dropX, dropY - 12, '#fb7185', 38, false);
-              setTimeout(() => {
+              scheduleBattleAction(340 + idx * 140, () => {
                 if (!unit || GameState.isTimeUp || activeLayer !== 'battle') return;
                 Sfx.play('artillery');
                 addHitSpark(dropX, dropY - 36, '#f43f5e', 95, true);
@@ -2870,7 +2896,7 @@
                     });
                   }
                 });
-              }, 340 + idx * 140);
+              });
             });
           } else if (aFac === 'mech') {
             // 極限Cos研：X軸狹窄軌道砲（僅限施放者當前 Y 軸 ±32px，上下走位可躲）
@@ -2893,7 +2919,7 @@
             // 【V11.2 強化】學生會交響三連重砲陣改為鎖敵精準彈道（玩家與 NPC 皆能穩定命中移動目標）
             addFloatingText(unit.x, unit.y - 90, `🎺 必殺・交響鎖敵三連重砲！(3連鎖敵重砲・破甲60%・ATK+20% | 餘${unit.ammo}/${unit.maxAmmo})`, '#f59e0b', 16);
             [0, 1, 2].forEach((idx) => {
-              setTimeout(() => {
+              scheduleBattleAction(idx * 120, () => {
                 if (!unit || unit.state === 'KO' || GameState.isTimeUp || activeLayer !== 'battle') return;
                 Sfx.play('artillery');
                 const liveFoes = GameState.entities
@@ -2921,7 +2947,7 @@
                   skillLabel: `交響鎖敵重砲第${idx + 1}彈(破甲60%)`, color: '#f59e0b',
                   pierce: false, isHoming: false, isHeavyControl: true, hitIds: new Set(), life: flightFrames + 8
                 });
-              }, idx * 120);
+              });
             });
           }
           updateHud();
@@ -2946,7 +2972,7 @@
           }
           addFloatingText(unit.x, unit.y - 90, `🗡️ 必殺・絕命破甲處決！(3段破甲60%・ATK+20% | 餘${unit.ammo}/${unit.maxAmmo}留用下場)`, '#e879f9', 16);
           [0, 1, 2].forEach(sIdx => {
-            setTimeout(() => {
+            scheduleBattleAction(sIdx * 105, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               Sfx.play(sIdx === 2 ? 'burst' : 'punch3');
               const slashX = wrapX(unit.x + unit.facing * 42);
@@ -2965,7 +2991,7 @@
                   });
                 }
               });
-            }, sIdx * 105);
+            });
           });
           updateHud();
           return;
@@ -3047,7 +3073,7 @@
           // 神樂組：櫻吹雪居合三連閃（高速直線三連斬）
           addFloatingText(unit.x, unit.y - 90, `🌸 必殺・櫻吹雪居合三連閃！(破甲${Math.round(slashPen*100)}% | 餘${unit.ammo}/${unit.maxAmmo})`, '#fb7185', 16);
           [0, 1, 2].forEach(sIdx => {
-            setTimeout(() => {
+            scheduleBattleAction(sIdx * 110, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               unit.x = wrapX(unit.x + unit.facing * 52);
               Sfx.play(sIdx === 2 ? 'burst' : 'punch3');
@@ -3062,7 +3088,7 @@
                   });
                 }
               });
-            }, sIdx * 110);
+            });
           });
         } else if (mFac === 'mech') {
           // 極限Cos研：近身魔導重斬＋追加中距貫穿能量波
@@ -3088,7 +3114,7 @@
           // 學生會：星耀圓舞雙段旋風斬（周身360°防圍毆）
           addFloatingText(unit.x, unit.y - 90, `✨ 必殺・星耀圓舞雙段旋風斬！(破甲${Math.round(slashPen*100)}% | 餘${unit.ammo}/${unit.maxAmmo})`, '#fde047', 16);
           [0, 1].forEach(hIdx => {
-            setTimeout(() => {
+            scheduleBattleAction(hIdx * 130, () => {
               if (!unit || unit.state === 'KO' || GameState.isTimeUp) return;
               Sfx.play('burst');
               addHitSpark(unit.x, unit.y - 30, hIdx === 0 ? '#fde047' : '#c084fc', 165, true, 'vfx_slash_royal');
@@ -3103,7 +3129,7 @@
                   });
                 }
               });
-            }, hIdx * 130);
+            });
           });
         } else {
           // 豪體會：超新星流星裂地重扣（飛躍砸地大震飛）
@@ -4115,6 +4141,24 @@
 
       function updateFrame() {
         if (activeLayer !== 'battle' || GameState.isTimeUp || GameState.isWaitingForStart || GameState.isPaused) return;
+
+        if (GameState.scheduledActions && GameState.scheduledActions.length > 0) {
+          const due = [];
+          const pending = [];
+          for (let i = 0; i < GameState.scheduledActions.length; i++) {
+            const act = GameState.scheduledActions[i];
+            act.frames -= 1;
+            if (act.frames <= 0) due.push(act);
+            else pending.push(act);
+          }
+          GameState.scheduledActions = pending;
+          for (let i = 0; i < due.length; i++) {
+            const act = due[i];
+            if (activeLayer !== 'battle' || GameState.isTimeUp || GameState.isPaused) break;
+            if (act.sessionId !== GameState.battleSessionId) continue;
+            try { act.fn(); } catch (e) {}
+          }
+        }
 
         // =====================================================================
         // 【V3.0 核心】4 vs 3 預備隊動態遞補上場機制
@@ -5499,6 +5543,7 @@
 
       function triggerTimeUpSettlement(reason) {
         GameState.isTimeUp = true;
+        clearBattleScheduledActions();
         const overlay = document.getElementById('timeUpOverlay');
         const titleEl = document.getElementById('settlementTitle');
         const descEl = document.getElementById('settlementDesc');

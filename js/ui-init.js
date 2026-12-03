@@ -369,9 +369,11 @@
             const parsed = JSON.parse(raw);
             const fName = FACTIONS[parsed.faction] ? FACTIONS[parsed.faction].name : (parsed.faction || '豪體會');
             const efName = FACTIONS[parsed.enemyFaction] ? FACTIONS[parsed.enemyFaction].name : (parsed.enemyFaction || '學生會');
-            const modeLabel = parsed.gameMode === 'hero_story'
-              ? `🌟 英雄故事 (第${parsed.storyChapter || 1}關)`
-              : (parsed.gameMode === 'free' ? '🗺️ 自由對戰' : `🏆 經典挑戰 (第${parsed.storyChapter || 1}章)`);
+            const modeLabel = typeof formatSaveGameModeLabel === 'function'
+              ? formatSaveGameModeLabel(parsed)
+              : (parsed.gameMode === 'hero_story'
+                ? `🌟 英雄故事 (第${parsed.storyChapter || 1}關)`
+                : (parsed.gameMode === 'free' ? '🗺️ 自由對戰' : (parsed.gameMode === 'local_pvp' ? '⚔️ 本地雙人 PvP' : `🏆 經典挑戰 (第${parsed.storyChapter || 1}章)`)));
             const uCount = (parsed.units || []).filter(u => u.team === 'ally').length;
             const eCount = (parsed.units || []).filter(u => u.team === 'enemy').length;
             return `<div class="p-3 rounded-xl bg-slate-900 border border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">

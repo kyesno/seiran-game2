@@ -79,18 +79,18 @@
           symphony_conductor: '🎼 [學生會 T4-3] 管樂團總譜指揮大師 (禮服長褲)',
           council_secretary: '📋 [學生會 T1-1] 學生會傳令書記生 (鋼製板夾)',
           light_music_drummer: '🥁 [學生會 T1-2] 輕音部雙槌鼓手妹 (小軍鼓雙槌)',
-          vehicle_sports_pickup: '🛻 [豪體會 T2-4] 器材巡迴小皮卡 (載3人)',
-          vehicle_sports_bus: '🚌 [豪體會 T3-4] 武裝校隊大巴 (載5人)',
-          vehicle_sports_stadium: '🏟️ [豪體會 T4-4] 移動體育館旗艦 (載7人)',
-          vehicle_shrine_mikoshi: '⛩️ [神樂組 T2-4] 祭典神輿輕型車 (載3人)',
-          vehicle_shrine_palanquin: '🥁 [神樂組 T3-4] 祭典太鼓宮車 (載5人)',
-          vehicle_shrine_palace: '🏯 [神樂組 T4-4] 移動文化祭宮殿 (載7人)',
-          vehicle_mech_itasha: '🚐 [極限Cos研 T2-4] 漫研痛車露營車 (載3人)',
-          vehicle_mech_workshop: '🛠️ [極限Cos研 T3-4] 行動模型改造工房車 (載5人)',
-          vehicle_mech_fortress: '🤖 [極限Cos研 T4-4] 終極痛車機動要塞 (載7人)',
-          vehicle_prefect_prop: '🎭 [學生會 T2-4] 巡迴演出道具箱車 (載3人)',
-          vehicle_prefect_stage: '🎤 [學生會 T3-4] 巡迴演唱會舞台車 (載5人)',
-          vehicle_prefect_opera: '🏛️ [學生會 T4-4] 皇家移動歌劇院 (載7人)'
+          vehicle_sports_pickup: '🛻 [豪體會 T2-4] 器材巡迴小皮卡 (載2人)',
+          vehicle_sports_bus: '🚌 [豪體會 T3-4] 武裝校隊大巴 (載4人)',
+          vehicle_sports_stadium: '🏟️ [豪體會 T4-4] 移動體育館旗艦 (載6人)',
+          vehicle_shrine_mikoshi: '⛩️ [神樂組 T2-4] 祭典神輿輕型車 (載2人)',
+          vehicle_shrine_palanquin: '🥁 [神樂組 T3-4] 祭典太鼓宮車 (載4人)',
+          vehicle_shrine_palace: '🏯 [神樂組 T4-4] 移動文化祭宮殿 (載6人)',
+          vehicle_mech_itasha: '🚐 [極限Cos研 T2-4] 漫研痛車露營車 (載2人)',
+          vehicle_mech_workshop: '🛠️ [極限Cos研 T3-4] 行動模型改造工房車 (載4人)',
+          vehicle_mech_fortress: '🤖 [極限Cos研 T4-4] 終極痛車機動要塞 (載6人)',
+          vehicle_prefect_prop: '🎭 [學生會 T2-4] 巡迴演出道具箱車 (載2人)',
+          vehicle_prefect_stage: '🎤 [學生會 T3-4] 巡迴演唱會舞台車 (載4人)',
+          vehicle_prefect_opera: '🏛️ [學生會 T4-4] 皇家移動歌劇院 (載6人)'
         };
           galleryGrid.innerHTML = '';
           Object.entries(SPRITE_DATA).forEach(([k, poses]) => {

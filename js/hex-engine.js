@@ -1248,17 +1248,6 @@
             }
           }
         }
-        if (false && HexWorld.gameMode === 'local_pvp' && victim.team === 'ally' && !HexWorld.victoryAchieved) {
-          const remAllies = HexWorld.units.filter(u => u.team === 'ally' && u.hp > 0).length;
-          const remAllyHangar = (HexWorld.hangar || []).length;
-          if (remAllies === 0 && remAllyHangar === 0) {
-            HexWorld.victoryAchieved = true;
-            const p2Mvp = HexWorld.units.find(u => u.team === 'enemy') || { name: '2P 紅方主力部隊', level: 5 };
-            const allyBase = getTileAt(ALLY_BASE_POS.col, ALLY_BASE_POS.row) || { type: 'ally_base', name: '1P 藍方全軍覆沒' };
-            addHexLog(`🏆 【藍方全數殲滅】1P 藍方全軍覆沒，2P 紅方贏得戰役勝利！`, 'text-rose-300 font-bold');
-            setTimeout(() => showVictoryScreenModal(p2Mvp, allyBase), 300);
-          }
-        }
       }
 
       // =====================================================================
@@ -4757,6 +4746,14 @@
       }
 
 
+      function formatSaveGameModeLabel(parsed) {
+        if (!parsed || !parsed.gameMode) return '🏆 經典挑戰 (第1章)';
+        if (parsed.gameMode === 'hero_story') return `🌟 英雄故事 (第${parsed.storyChapter || 1}關)`;
+        if (parsed.gameMode === 'free') return '🗺️ 自由對戰';
+        if (parsed.gameMode === 'local_pvp') return '⚔️ 本地雙人 PvP';
+        return `🏆 經典挑戰 (第${parsed.storyChapter || 1}章)`;
+      }
+
       function renderSaveManagerModal() {
         const box = document.getElementById('modalSaveManagerSlots');
         if (!box) return;
@@ -4767,7 +4764,7 @@
             const ap = JSON.parse(autoRaw);
             const af = FACTIONS[ap.faction] ? FACTIONS[ap.faction].name : (ap.faction || '豪體會');
             const aef = FACTIONS[ap.enemyFaction] ? FACTIONS[ap.enemyFaction].name : (ap.enemyFaction || '學生會');
-            const amode = ap.gameMode === 'hero_story' ? `🌟 英雄故事 (第${ap.storyChapter || 1}關)` : (ap.gameMode === 'free' ? '🗺️ 自由對戰' : `🏆 經典挑戰 (第${ap.storyChapter || 1}章)`);
+            const amode = formatSaveGameModeLabel(ap);
             autoCard = `<div class="p-3.5 rounded-xl bg-emerald-950/60 border-2 border-emerald-400/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div class="space-y-0.5">
                 <div class="text-emerald-300 font-black text-sm">⚡ 回合自動存檔 (Autosave) <span class="text-[10px] text-slate-400 font-normal">${ap.savedAt || ''}</span></div>
@@ -4792,9 +4789,7 @@
           const parsed = JSON.parse(raw);
           const fName = FACTIONS[parsed.faction] ? FACTIONS[parsed.faction].name : (parsed.faction || '豪體會');
           const efName = FACTIONS[parsed.enemyFaction] ? FACTIONS[parsed.enemyFaction].name : (parsed.enemyFaction || '學生會');
-          const modeLabel = parsed.gameMode === 'hero_story'
-            ? `🌟 英雄故事 (第${parsed.storyChapter || 1}關)`
-            : (parsed.gameMode === 'free' ? '🗺️ 自由對戰' : `🏆 經典挑戰 (第${parsed.storyChapter || 1}章)`);
+          const modeLabel = formatSaveGameModeLabel(parsed);
           const uCount = (parsed.units || []).filter(u => u.team === 'ally').length;
           const eCount = (parsed.units || []).filter(u => u.team === 'enemy').length;
           return `<div class="p-3.5 rounded-xl bg-slate-950 border border-amber-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'magic-academy-tactics-v12-5-uipolish';
+const CACHE_NAME = 'magic-academy-tactics-v12-6-bugfix';
 const CORE_ASSETS = [
   './',
   './index.html',
